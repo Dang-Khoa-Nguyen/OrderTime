@@ -6,19 +6,21 @@ import { fetchUploadMenu } from "../../api/Restaurant";
 import AddModal from "../models/AddModel";
 import { useState } from "react";
 
-export default function RestaurantController({handleDelete}) {
+export default function RestaurantController({handleDelete, onCreated}) {
     const [openCreate, setOpenCreate] = useState(false);
     const [uploading, setUploading] = useState(false);
-    
+
     const handleCreate = async (formData) => {
         try {
             setUploading(true);
             setOpenCreate(false);
             const restaurantId = formData.get("restaurant_id");
-            fetchUploadMenu(formData, restaurantId)
+            const data = await fetchUploadMenu(formData, restaurantId);
+            if (data.error) throw new Error(data.error);
+            onCreated?.();
         } catch (err) {
-            console.log(err)
-            setOpenCreate(false);
+            console.error(err);
+            alert(err.message || "Failed to save the restaurant.");
         } finally {
             setUploading(false);
         }

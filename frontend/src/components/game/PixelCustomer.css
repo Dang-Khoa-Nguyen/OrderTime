@@ -1,0 +1,46 @@
+/* Placeholder "sprite" animations. Swap the .pixel-customer-sprite background
+   for a real sprite sheet (background-image + steps(N) on background-position)
+   when pixel art frames are available; the state classes below stay the same. */
+
+.pixel-customer-sprite {
+  image-rendering: pixelated;
+}
+
+@keyframes pixel-idle-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes pixel-talk-bounce {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.82); }
+}
+
+@keyframes pixel-happy-hop {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-8px) rotate(-4deg); }
+}
+
+@keyframes pixel-angry-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  75% { transform: translateX(3px); }
+}
+
+@keyframes pixel-walk-in {
+  0% { transform: translateX(40px); opacity: 0; }
+  100% { transform: translateX(0); opacity: 1; }
+}
+
+.pixel-customer-state-idle { animation: pixel-idle-bob 1.2s steps(2) infinite; }
+.pixel-customer-state-talking { animation: pixel-talk-bounce 0.35s steps(2) infinite; }
+.pixel-customer-state-happy { animation: pixel-happy-hop 0.5s steps(3) infinite; }
+.pixel-customer-state-angry { animation: pixel-angry-shake 0.3s steps(2) infinite; }
+
+.pixel-customer-enter { animation: pixel-walk-in 0.4s steps(6) 1; }
+
+.pixel-customer-leave {
+  transform: translateX(60px);
+  opacity: 0;
+  transition: transform 0.5s ease-in, opacity 0.5s ease-in;
+}

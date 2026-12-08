@@ -1,5 +1,7 @@
 import random
 
+from helpers.category_types import normalize_category_type
+
 class SupabaseFunction():
     def generate_random_order(SUPABASE_CLIENT_SERVICE,restaurant_id):
         response = (
@@ -16,8 +18,8 @@ class SupabaseFunction():
         if not items:
             return {"text": "This restaurant has no menu items."}
 
-        # pick 1–4 random dishes
-        count = random.randint(1, min(4, len(items)))
+        # pick 1–3 random dishes
+        count = random.randint(1, min(3, len(items)))
         chosen = random.sample(items, count)
 
         order_parts = []
@@ -45,46 +47,15 @@ class SupabaseFunction():
 
         return response.data if response.data else []
     
-    def get_categories(SUPABASE_CLIENT_SERVICE):
-        # Fetch all restaurant
-        response = (
-            SUPABASE_CLIENT_SERVICE
-            .table("category")
-            .select("id, category_name")
-            .execute()
-        )
-
-        return response.data if response.data else []
-    
-    def get_category_info(SUPABASE_CLIENT_SERVICE):
-        response = (
-            SUPABASE_CLIENT_SERVICE
-            .table("category")
-            .select("id, category_name")
-            .execute()
-        )
-        
-        return response.data if response.data else []
-    
     def get_items(SUPABASE_CLIENT_SERVICE, restaurant_id):
-        
         response = (
             SUPABASE_CLIENT_SERVICE
             .table("menu_items")
-            .select("id,name,price,category(category_name),category_id")
+            .select("id,name,price,category_type")
             .eq("restaurant_id", int(restaurant_id))
             .execute()
         )
-        
-        items = response.data
-        if len(items) == 0:
-            return []
-        
-        for item in items:
-            cat = item.pop("category", None)
-            item["category"] = cat["category_name"] if cat else None
-
-        return items
+        return response.data or []
     
     def add_item(SUPABASE_CLIENT_SERVICE,item):
         # Check if item already exists
@@ -107,7 +78,7 @@ class SupabaseFunction():
                 .table("menu_items")
                 .insert({
                 "name": item["name"],
-                "category_id": item["category_id"],
+                "category_type": normalize_category_type(item.get("category_type")),
                 "price": float(item["price"]),
                 "restaurant_id": item["restaurant_id"],
                 })
@@ -135,7 +106,7 @@ class SupabaseFunction():
                 .table("menu_items")
                 .update({
                 "name": item["name"],
-                "category_id": item["category_id"],
+                "category_type": normalize_category_type(item.get("category_type")),
                 "price": float(item["price"]),
                 })
                 .eq("id", int(item["id"]))
@@ -186,13 +157,18 @@ class SupabaseFunction():
 
         return f"{restaurant_name}_{counter}"
 
-    def upload_new_restaurant(SUPABASE_CLIENT_SERVICE, restaurant_name):
+    def upload_new_restaurant(SUPABASE_CLIENT_SERVICE, restaurant_name, user_id=None):
         unique_name = SupabaseFunction.get_unique_restaurant_name(SUPABASE_CLIENT_SERVICE,restaurant_name)
-        
+
+        # Stamp the owner so the restaurant belongs to the logged-in user.
+        new_restaurant = {"name": unique_name}
+        if user_id is not None:
+            new_restaurant["user_id"] = user_id
+
         response = (
             SUPABASE_CLIENT_SERVICE
             .table("restaurants")
-            .insert({"name": unique_name})
+            .insert(new_restaurant)
             .execute()
         )
         
@@ -204,6 +180,16 @@ class SupabaseFunction():
             
     
     def delete_restaurant(SUPABASE_CLIENT_SERVICE, restaurant_id):
+        # Delete the child menu items first so we don't orphan them / hit a
+        # foreign-key error (done here instead of relying on ON DELETE CASCADE).
+        (
+            SUPABASE_CLIENT_SERVICE
+            .table("menu_items")
+            .delete()
+            .eq("restaurant_id", int(restaurant_id))
+            .execute()
+        )
+
         response_restaurant = (
             SUPABASE_CLIENT_SERVICE
             .table("restaurants")
@@ -211,7 +197,7 @@ class SupabaseFunction():
             .eq("id", int(restaurant_id))
             .execute()
         )
-                
+
         return bool(response_restaurant.data)
     
     def delete_item(SUPABASE_CLIENT_SERVICE, item_id):

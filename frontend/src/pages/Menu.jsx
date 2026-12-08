@@ -7,6 +7,7 @@ import AddItem from "../components/common/AddItem";
 import AddItemModel from "../components/models/AddItemModel";
 import EditItemModel from "../components/models/EditItemModel";
 import RestaurantController from "../components/controllers/RestaurantController";
+import { CATEGORY_LABELS, categoryBadgeStyle, isCategoryType } from "../constants/categoryType";
 
 // Import icons
 import { MdDelete } from "react-icons/md";
@@ -17,7 +18,7 @@ import { FaStore } from "react-icons/fa";
 export default function Menu() {
   const [items, setItems] = useState([])
   const [restaurantId, setRestaurantId] = useState(0)
-  const {restaurants, loading, error} = useRestaurant();
+  const {restaurants, loading, error, reload} = useRestaurant();
   const [openCreate, setOpenCreate] = useState(false);
   const [editItem, setEditItem] = useState(null) 
   console.log(restaurantId)
@@ -51,6 +52,10 @@ export default function Menu() {
   }
 
   useEffect(() => {
+      if (restaurantId === 0) {
+        setItems([])
+        return
+      }
       fetchRestaurantMenu(restaurantId).then(data => setItems(data))
   }, [restaurantId])
 
@@ -85,7 +90,7 @@ export default function Menu() {
               </select>
             )}
 
-            <RestaurantController handleDelete={handleDelete}/>
+            <RestaurantController handleDelete={handleDelete} onCreated={reload}/>
         </div>
 
         {/* <DeleteRestaurant handleDelete={handleDelete}/>*/}
@@ -95,6 +100,7 @@ export default function Menu() {
             <AddItemModel
                 onClose={() => setOpenCreate(false)}
                 onSave={handleAdd}
+                defaultRestaurantId={restaurantId}
             />)
           } 
       </div>
@@ -119,15 +125,10 @@ export default function Menu() {
                 }`}
               >
                 <td className="px-6 py-3">{item.name}</td>
-                <td className="px-6 py-3">${item.price.toFixed(2)}</td>
+                <td className="px-6 py-3">${Number(item.price).toFixed(2)}</td>
                 <td className="px-6 py-3">
-                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                    item.category === "food"    ? "bg-blue-900 text-blue-300" :
-                    item.category === "drink" ? "bg-green-900 text-green-300" :
-                    item.category === "dessert" ? "bg-pink-900 text-pink-300" :
-                    "bg-gray-700 text-gray-300"
-                  }`}>
-                    {item.category}
+                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${categoryBadgeStyle(item.category_type ?? "")}`}>
+                    {isCategoryType(item.category_type ?? "") ? CATEGORY_LABELS[item.category_type] : "None"}
                   </span>
                 </td>
                 {/*TODO: Do the Edit and Delete*/}

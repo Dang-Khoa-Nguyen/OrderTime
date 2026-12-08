@@ -27,6 +27,7 @@ export function AuthProvider({ children }) {
   const value = {
     session,
     user: session?.user ?? null,
+    isAnonymous: session?.user?.is_anonymous ?? false,
     loading,
     signOut,
   };

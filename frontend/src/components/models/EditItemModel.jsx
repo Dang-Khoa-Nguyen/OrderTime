@@ -1,23 +1,22 @@
 import { useState } from "react";
-import useCategories from "../../hooks/useCategory";
+import { CATEGORY_TYPES, CATEGORY_LABELS } from "../../constants/categoryType";
 
 export default function EditItemModel({ item, onClose, onSave }) {
     const [name, setName] = useState(item.name)
     const [price, setPrice] = useState(item.price)
-    const [categoryId, setCategoryId] = useState(item.category_id)
-    const {categories, categoryLoading, categoryError} = useCategories();
+    const [categoryType, setCategoryType] = useState(item.category_type ?? "")
 
     const handleSubmit = () => {
+        if (!categoryType) {
+            alert("Please select a category.");
+            return;
+        }
         const formData = new FormData()
         formData.append("id", item.id)
         formData.append("name", name)
         formData.append("price", price)
-        formData.append("category", categoryId)
+        formData.append("category_type", categoryType)
         onSave(formData)
-    }
-
-    if (categoryError) {
-      <div> It's error </div>
     }
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
@@ -43,24 +42,19 @@ export default function EditItemModel({ item, onClose, onSave }) {
             />
           </div>
           <div>
-            <label className="text-gray-400 text-xs uppercase mb-1 block">Category (currently: {item.category})</label>
-                      {categoryLoading ? (
-            <div>
-              Category loading  
-            </div>
-          ) : (
+            <label className="text-gray-400 text-xs uppercase mb-1 block">Category</label>
             <select
-            value={categoryId}
-            onChange={(e) => setCategoryId(e.target.value)}
-            className="w-full border p-2 mb-4 bg-white rounded-lg text-gray-700"
-          >
-            {categories.map((res) => (
-              <option key={res.id} value={res.id}>
-                {res.category_name}
-              </option>
-            ))}
-          </select>
-          )}
+              value={categoryType}
+              onChange={(e) => setCategoryType(e.target.value)}
+              className="w-full border p-2 mb-4 bg-white rounded-lg text-gray-700"
+            >
+              <option value="">Select Category</option>
+              {CATEGORY_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {CATEGORY_LABELS[type]}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 

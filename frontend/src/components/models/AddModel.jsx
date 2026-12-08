@@ -18,32 +18,38 @@ export default function AddModal({ onClose, onSave }) {
         const selected = e.target.files?.[0];
         if (!selected) return;
         setSelectedFile(selected);
-        fileInputRef.current = selected;
+    }
+
+    const handleRemoveFile = () => {
+        setSelectedFile(null);
+        if (fileInputRef.current) fileInputRef.current.value = "";
     }
 
     /*-------------- Handle Submit ----------------*/
+    const isNewRestaurant = restaurantId === "0";
+
     const handleSubmit = (e) => {
         e.preventDefault();
-        
+
         // Validate input
-        if (!selectedFile) {
-            alert("Please select a file.");
-            return;
-        }
         if (!restaurantId) {
             alert("Please select a restaurant.");
             return;
         }
-        if (restaurantId === "0" && !name) {
+        if (isNewRestaurant && !name.trim()) {
             alert("Please enter a restaurant name.");
             return;
         }
+        // A file is optional for a new restaurant, but it's the only thing to submit for an existing one.
+        if (!isNewRestaurant && !selectedFile) {
+            alert("Please add a menu file for this restaurant.");
+            return;
+        }
         const formData = new FormData();
-        console.log(selectedFile)
         setUploading(true)
         formData.append("restaurant_id", restaurantId)
-        formData.append("name", name);
-        formData.append("file", fileInputRef.current);
+        formData.append("name", name.trim());
+        if (selectedFile) formData.append("file", selectedFile);
         onSave(formData);
         setUploading(false)
     };
@@ -84,7 +90,7 @@ export default function AddModal({ onClose, onSave }) {
             <option value="">Select available restaurant</option>
             <option key="0" value="0"> New restaurant </option>
             {restaurants.map((res) => (
-              <option key={res.id} value={res.name}>
+              <option key={res.id} value={res.id}>
                 {res.name}
               </option>
             ))}
@@ -110,7 +116,7 @@ export default function AddModal({ onClose, onSave }) {
 
 <div className="flex flex-col">
     <label className="text-xs text-gray-500 font-semibold mb-1">
-        File
+        Menu file {isNewRestaurant ? "(optional)" : "(required for an existing restaurant)"}
     </label>
     <button
         type="button"
@@ -156,7 +162,7 @@ export default function AddModal({ onClose, onSave }) {
             {/* Remove button */}
             <button
                 type="button"
-                onClick={() => setSelectedFile(null)}
+                onClick={handleRemoveFile}
                 className="ml-auto text-gray-400 hover:text-rose-500"
             >
                 <FiX />

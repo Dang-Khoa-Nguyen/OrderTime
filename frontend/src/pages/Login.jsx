@@ -43,6 +43,20 @@ export default function Login() {
     }
   };
 
+  const handleGuest = async () => {
+    setMessage(null);
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.signInAnonymously();
+      if (error) throw error;
+      navigate("/", { replace: true });
+    } catch (err) {
+      setMessage(err.message || "Something went wrong");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="flex justify-center items-center min-h-[70vh] text-white">
       <form
@@ -101,6 +115,21 @@ export default function Login() {
           {isSignUp
             ? "Already have an account? Sign in"
             : "No account? Create one"}
+        </button>
+
+        <div className="flex items-center gap-2 text-gray-500 text-xs">
+          <div className="flex-1 h-px bg-gray-600" />
+          or
+          <div className="flex-1 h-px bg-gray-600" />
+        </div>
+
+        <button
+          type="button"
+          onClick={handleGuest}
+          disabled={busy}
+          className="bg-gray-600 hover:bg-gray-500 active:scale-95 transition-all rounded-lg px-4 py-2 font-medium disabled:opacity-50"
+        >
+          Continue as Guest
         </button>
       </form>
     </div>

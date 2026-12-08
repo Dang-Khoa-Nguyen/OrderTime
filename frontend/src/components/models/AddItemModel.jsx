@@ -1,16 +1,15 @@
 import { useState } from "react";
 import useRestaurant from "../../hooks/useRestaurant";
-import useCategories from "../../hooks/useCategory";
+import { CATEGORY_TYPES, CATEGORY_LABELS } from "../../constants/categoryType";
 
-export default function AddItemModel({ onClose, onSave }) {
+export default function AddItemModel({ onClose, onSave, defaultRestaurantId = "" }) {
     /*-------------- Variables ----------------*/
     const [uploading, setUploading] = useState(false);
     const [name, setName] = useState("");
-    const [categoryId, setCategoryId] = useState("");
-    const [restaurantId, setRestaurantId] = useState("");
+    const [categoryType, setCategoryType] = useState("");
+    const [restaurantId, setRestaurantId] = useState(String(defaultRestaurantId || ""));
     const [price, setPrice] = useState(0)
     const {restaurants, loading, error} = useRestaurant();
-    const {categories, categoryLoading, categoryError} = useCategories();
     /*-------------- Handle Submit ----------------*/
     const handleSubmit = (e) => {
         e.preventDefault();
@@ -20,7 +19,7 @@ export default function AddItemModel({ onClose, onSave }) {
             return;
         }
 
-        if (!categoryId) {
+        if (!categoryType) {
             alert("Please select a category.");
             return;
         }
@@ -37,7 +36,7 @@ export default function AddItemModel({ onClose, onSave }) {
         formData.append("restaurant_id", restaurantId);
         formData.append("name", name);
         formData.append("price", price)
-        formData.append("category_id", categoryId);
+        formData.append("category_type", categoryType);
         onSave(formData);
         setUploading(false)
     };
@@ -52,10 +51,6 @@ export default function AddItemModel({ onClose, onSave }) {
     <div> it's error </div>
   }
 
-  if (categoryError) {
-    <div> category error </div>
-  }
-  
   return (
     <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-50 text-black">
       <form
@@ -78,6 +73,7 @@ export default function AddItemModel({ onClose, onSave }) {
             onChange={(e) => setRestaurantId(e.target.value)}
             className="w-full border p-2 mb-4 bg-white rounded-lg"
           >
+            <option value="">Select restaurant</option>
             {restaurants.map((res) => (
               <option key={res.id} value={res.id}>
                 {res.name}
@@ -117,24 +113,18 @@ export default function AddItemModel({ onClose, onSave }) {
             Categories
           </label>
           
-          {categoryLoading ? (
-            <div>
-              Category loading  
-            </div>
-          ) : (
-            <select
-            value={categoryId}
-            onChange={(e) => setCategoryId(e.target.value)}
+          <select
+            value={categoryType}
+            onChange={(e) => setCategoryType(e.target.value)}
             className="w-full border p-2 mb-4 bg-white rounded-lg text-gray-700"
           >
             <option value="">Select Category</option>
-            {categories.map((res) => (
-              <option key={res.id} value={res.id}>
-                {res.category_name}
+            {CATEGORY_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {CATEGORY_LABELS[type]}
               </option>
             ))}
           </select>
-          )}
         </div>
 
         <div className="flex justify-end gap-3 mt-5">
