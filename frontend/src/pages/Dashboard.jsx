@@ -3,54 +3,58 @@ import RestaurantSelector from "../components/ui/RestaurantSelector"
 import Introduction from "../components/ui/Introduction"
 import StartOrder from "../components/ui/StartOrder"
 import SpeedController from "../components/controllers/SpeedController";
+import GameModal from "../components/game/GameModal";
 
 // icon imports
-import { RiSpeakFill } from "react-icons/ri";
-import { CiCircleCheck, CiCircleQuestion  } from "react-icons/ci";
+import { CiCircleQuestion } from "react-icons/ci";
 import { fetchCheckAnswer, fetchOrderText } from "../api/Restaurant";
-import {useMemo, useState} from "react";
-import AnswerBox from "../components/ui/AnswerBox";
-import OpenCloseButton from "../components/ui/OpenCloseButton";
-import ReplayOrder from "../components/ui/ReplayOrder";
-import PixelCustomer from "../components/game/PixelCustomer";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { randomCustomer } from "../components/game/customers";
 import { parseOrderText } from "../utils/parseOrderText";
 import useSpeech from "../hooks/useSpeech";
 
-const PASS_SCORE = 80;
-const MOOD_DISPLAY_MS = 2000;
+const PASS_SCORE = 80;          // overall score shown as a pass on the summary
+const ITEM_MATCH_SCORE = 80;    // name similarity (%) for a served item to count as right
+const REACTION_MS = 1600;       // how long the customer shows each reaction
 const LEAVE_TRANSITION_MS = 500;
-const HAPPY_LINE = "Thanks, that's exactly right!";
-const ANGRY_LINE = "That's not what I ordered...";
+const HAPPY_LINE = "Thank you!";
+const ANGRY_LINE = "That's not what I want to order.";
 
 export default function Dashboard() {
     const [restaurantId, setRestaurantId] = useState(0);
     const [text, setText] = useState("");
-    const [isOpen, setIsOpen] = useState(false);
+    const [showAnswer, setShowAnswer] = useState(false);
     const [newRate, setNewRate] = useState(1);
     const [freeText, setFreeText] = useState("")
     const [result, setResult] = useState([])
     const [overallScore, setOverallScore] = useState(0);
-    const [isSubmit, setIsSubmit] = useState(false);
+    const [details, setDetails] = useState([]);           // per-item breakdown from the backend
+    const [isBusy, setIsBusy] = useState(false);         // checking an item or customer reacting
     const [customer, setCustomer] = useState(null);
-    const [isOrder, setIsOrder] = useState(false);
+    const [isOrder, setIsOrder] = useState(false);       // game window open
     const { speak, cancel, isSpeaking, notice } = useSpeech();
     const [isShowInstruction, setIsShowInstruction] = useState(false);
     const [customerMood, setCustomerMood] = useState(null); // null | "happy" | "angry"
     const [isLeaving, setIsLeaving] = useState(false);
+    const [hasLeft, setHasLeft] = useState(false);
+    const timers = useRef([]);
+    const round = useRef(0);                              // bumps on new customer/close, so stale async work is ignored
 
-    const orders = useMemo(() => parseOrderText(freeText), [freeText]);
+    const [served, setServed] = useState([])            // every item the player has served this round
+    const [remaining, setRemaining] = useState([])      // ordered items not yet served correctly
 
     const customerState = customerMood ?? (isSpeaking ? "talking" : "idle");
     const customerMessage = customerMood === "happy" ? HAPPY_LINE : customerMood === "angry" ? ANGRY_LINE : null;
 
-    const handleOpen = () => {
-        setIsOpen(true);
+    const clearTimers = () => {
+        timers.current.forEach(clearTimeout)
+        timers.current = []
     }
 
-    const handleClose = () => {
-        setIsOpen(false);
-    }
+    const wait = (ms) => new Promise(resolve => timers.current.push(setTimeout(resolve, ms)))
+
+    // Stop pending mood/leave timers if the page is left mid-game.
+    useEffect(() => clearTimers, [])
 
     const increaseSpeed = () => {
         if (newRate >= 1.2) {
@@ -61,12 +65,13 @@ export default function Dashboard() {
     }
 
     const decreaseSpeed = () => {
-        if (newRate === 0.7) {
+        if (newRate <= 0.7) {
             alert("0.7 is the minimum")
         } else {
             setNewRate(parseFloat((newRate - 0.1).toFixed(1)));
         }
     }
+
     const sayOrder = (orderText, who) => {
         speak(orderText, { pitch: who.pitch, rate: who.rate * newRate, sex: who.sex })
     }
@@ -74,19 +79,33 @@ export default function Dashboard() {
     const getOrder = async () => {
         if (restaurantId === 0) {
             alert("Please choose the restaurant")
-            return  // early return instead of else block
+            return
         }
 
         cancel()
-        const res = await fetchOrderText(restaurantId);
+        clearTimers()
+        const thisRound = ++round.current
+        let res
+        try {
+            res = await fetchOrderText(restaurantId);
+        } catch (e) {
+            alert(e.message)
+            return
+        }
+        if (thisRound !== round.current) return
         const who = randomCustomer()
         setCustomer(who)
         setText(res.text)
         setResult(res.answers ?? [])
+        setRemaining(res.answers ?? [])
+        setServed([])
         setFreeText("")
-        setIsSubmit(false)
+        setShowAnswer(false)
+        setDetails([])
+        setIsBusy(false)
         setCustomerMood(null)
         setIsLeaving(false)
+        setHasLeft(false)
         setIsOrder(true)
         sayOrder(res.text, who)
     };
@@ -95,59 +114,105 @@ export default function Dashboard() {
         if (!customer || !text) return
         sayOrder(text, customer)
     }
-    
-    const handleControlInstruction = () => {
-        if (isShowInstruction) {
-            setIsShowInstruction(false);
-        } else {
-            setIsShowInstruction(true);
-        } 
+
+    const handleCloseGame = useCallback(() => {
+        round.current++
+        cancel()
+        clearTimers()
+        setIsOrder(false)
+        setIsBusy(false)
+        setCustomerMood(null)
+        setIsLeaving(false)
+        setHasLeft(false)
+    }, [cancel])
+
+    const sayLine = (line) => {
+        if (customer) speak(line, { pitch: customer.pitch, rate: customer.rate, sex: customer.sex })
     }
 
-    const handleSubmit = async () => {
-        setIsSubmit(false)
-        const data = await fetchCheckAnswer(orders, result)
-        setOverallScore(data.overallScore)
-        setIsSubmit(true)
+    // Serve one item. The customer says "Thank you!" if it matches something they
+    // ordered (and hasn't been served yet), otherwise complains. Each serve uses one try;
+    // tries = number of items ordered. When tries run out, show the summary.
+    const handleServe = async () => {
+        if (isBusy || hasLeft) return
+        const [item] = parseOrderText(freeText)
+        if (!item) return
+        const thisRound = round.current
 
-        const mood = data.overallScore >= PASS_SCORE ? "happy" : "angry"
-        setCustomerMood(mood)
+        setIsBusy(true)
+        setFreeText("")
+        const nextServed = [...served, item]
+        setServed(nextServed)
 
-        setTimeout(() => {
-            setIsLeaving(true)
-            setTimeout(() => {
-                setIsOrder(false)
-                setCustomerMood(null)
-                setIsLeaving(false)
-            }, LEAVE_TRANSITION_MS)
-        }, MOOD_DISPLAY_MS)
+        let check
+        try {
+            check = await fetchCheckAnswer([item], remaining)
+        } catch (e) {
+            alert(e.message)
+            setServed(served)
+            setIsBusy(false)
+            return
+        }
+        if (thisRound !== round.current) return
+
+        // Best match among items still waiting to be served; needs the right qty and a close name.
+        let matchIndex = -1
+        let bestScore = 0
+        ;(check.details ?? []).forEach((d, i) => {
+            if (d.qtyCorrect && d.itemScore >= ITEM_MATCH_SCORE && d.itemScore > bestScore) {
+                bestScore = d.itemScore
+                matchIndex = i
+            }
+        })
+        const correct = matchIndex !== -1
+        if (correct) setRemaining(prev => prev.filter((_, i) => i !== matchIndex))
+
+        setCustomerMood(correct ? "happy" : "angry")
+        sayLine(correct ? HAPPY_LINE : ANGRY_LINE)
+        await wait(REACTION_MS)
+        if (thisRound !== round.current) return
+
+        if (nextServed.length < result.length) {
+            setCustomerMood(null)
+            setIsBusy(false)
+            return
+        }
+
+        // Out of tries: score everything served against the full order, then the customer leaves.
+        let summary
+        try {
+            summary = await fetchCheckAnswer(nextServed, result)
+        } catch (e) {
+            summary = { overallScore: 0, details: [] }
+            alert(e.message)
+        }
+        if (thisRound !== round.current) return
+        setOverallScore(summary.overallScore ?? 0)
+        setDetails(summary.details ?? [])
+
+        setIsLeaving(true)
+        await wait(LEAVE_TRANSITION_MS)
+        if (thisRound !== round.current) return
+        setHasLeft(true)
+        setCustomerMood(null)
+        setIsLeaving(false)
+        setIsBusy(false)
     }
-
 
     return(
         <div className="text-white text-center w-full">
             <div className="h-24 flex justify-center items-center my-3">
                 <Introduction/>
-            </div> 
-            <div className="flex justify-center h-full">
-                <div className="flex flex-col justify-center items-center gap-3 bg-gray-700 border border-gray-600 w-1/2 rounded-lg relative">
+            </div>
+            <div className="flex justify-center h-full mb-5">
+                <div className="flex flex-col justify-center items-center gap-3 bg-gray-700 border border-gray-600 w-1/2 rounded-lg relative pb-5">
                     <div className="w-full text-center text-2xl mt-4 font-semibold"> Simulation Panel </div>
-                    <div onClick={handleControlInstruction} className="absolute right-2 top-4 mt-5 -translate-y-1/2 group cursor-pointer text-xl">
+                    <div onClick={() => setIsShowInstruction(v => !v)} className="absolute right-2 top-4 mt-5 -translate-y-1/2 group cursor-pointer text-xl">
                         <CiCircleQuestion />
                         <span className="absolute right-0 top-6 hidden group-hover:block bg-gray-800 text-white text-xs px-2 py-1 rounded whitespace-nowrap border border-gray-600">
                             Show Instructions
                         </span>
                     </div>
-                    <RiSpeakFill className={`text-3xl h-10 ${isSpeaking ? "animate-speaking" : "text-white"}`}/>
-
-                    {isOrder && customer && (
-                        <div className="min-h-[13rem] flex items-end justify-center">
-                            <PixelCustomer customer={customer} state={customerState} message={customerMessage} leaving={isLeaving}/>
-                        </div>
-                    )}
-                    {notice && (
-                        <p className="w-5/6 text-xs text-yellow-300">{notice}</p>
-                    )}
 
                     <div className="w-5/6">
                         <p className="text-xs text-gray-400 text-left italic mb-2 font-bold"> Adjust the speaking speed</p>
@@ -162,86 +227,51 @@ export default function Dashboard() {
                             <RestaurantSelector setRestaurantId={setRestaurantId}/>
                         </div>
                     </div>
-                    <div className="flex justify-between items-center h-10 w-5/6 gap-4">
+                    <div className="w-5/6 mt-2">
                         <StartOrder getOrder={getOrder}/>
-                        <OpenCloseButton isOpen={isOpen} handleClose={handleClose} handleOpen={handleOpen}/>
-                        {isOrder && (
-                            <ReplayOrder handleReplay={handleReplay}/>
-                        )}
                     </div>
-                    <AnswerBox text={text} isOpen={isOpen}/>
 
                     {isShowInstruction && (
-                        <div className="w-5/6 bg-gray-800 border border-gray-600 rounded-lg px-4 py-3 mb-3 text-xs text-gray-300 text-left space-y-1">
+                        <div className="w-5/6 bg-gray-800 border border-gray-600 rounded-lg px-4 py-3 text-xs text-gray-300 text-left space-y-1">
                             <h1 className="text-center text-lg font-semibold text-gray-50"> Instructions </h1>
                             <p>① Set your preferred <span className="text-white font-medium">speaking speed</span>. Each customer has their own voice. (optional)</p>
                             <p>② Select a <span className="text-white font-medium">restaurant</span> from the dropdown. (required)</p>
-                            <p>③ Press <span className="text-white font-medium">Start Order</span> to hear the customer speak.</p>
-                            <p>④ Use <span className="text-white font-medium">Replay</span> if you missed something. (Appear after start ordering)</p> 
-                            <p>⑤ Head to the <span className="text-white font-medium">Answer Panel</span> below to write your orders.</p>
-                            <p>⑥ Type the whole order as text, e.g. "2x burger, 1 cola" — it fills the <span className="text-white font-medium">Order List </span> as you type.</p>
-                            <p>⑦ When done, press <span className="text-white font-medium">Submit</span> to see your score.</p>                 
-                        </div>       
-                    )}          
-                </div>
-            </div>
-                        
-            <div className="flex justify-center my-5">
-                <div className="flex flex-col justify-center items-center gap-3 bg-gray-700 border border-gray-600 w-1/2 rounded-lg">
-                <div className="text-center text-2xl font-grotesk font-semibold mt-3"> Answer Panel </div>
-                
-                <div className="w-5/6">
-                    <p className="text-xs text-gray-400 text-left italic mb-2"> Type the whole order, e.g. "2x burger, 1 cola" </p>
-                    <input
-                        className="w-full rounded-lg px-3 py-2 text-gray-800 bg-white text-sm"
-                        placeholder="2x burger, 1 cola"
-                        value={freeText}
-                        onChange={e => setFreeText(e.target.value)}
-                        onKeyDown={e => e.key === "Enter" && handleSubmit()}
-                    />
-                </div>
-
-                <div className="w-full flex flex-col items-center justify-center gap-1">
-                    <span className="font-grotesk font-semibold text-2xl">Order List</span>
-                    <div className="w-5/6">
-                    {orders.length === 0 ? (
-                        <div className="border border-dashed bg-gray-900 text-xs opacity-50 text-center px-2 py-2">
-                            <p>No order has been made. </p>
+                            <p>③ Press <span className="text-white font-medium">Start Order</span>. A customer walks up and says their order.</p>
+                            <p>④ Press <span className="text-white font-medium">Replay</span> if you missed something, or <span className="text-white font-medium">Show order</span> to read it.</p>
+                            <p>⑤ Type <span className="text-white font-medium">one item</span> at a time, e.g. "2x burger", and press <span className="text-white font-medium">Enter</span> or <span className="text-white font-medium">Serve</span>. The customer says "Thank you!" if it's right, or complains if it isn't.</p>
+                            <p>⑥ You get one serve per item they ordered. When you run out, the customer leaves and your <span className="text-white font-medium">results</span> appear.</p>
                         </div>
-                    ) : (
-                        orders.map(order => (
-                        <div key={order.id} className="flex items-center justify-between bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-xs mb-1">
-                            <span className="text-blue-300 w-8">x{order.qty}</span>
-                            <span className="flex-1 text-white">{order.item}</span>
-                        </div>
-                        ))
                     )}
-                    </div>
-                </div>
-                <div className="w-5/6 mb-3">
-                    <div className="flex justify-end items-center gap-3">
-                        
-                        {isSubmit && (
-                        <div className={`flex items-center gap-1 text-sm font-medium px-3 py-1.5 rounded-full ${
-                            overallScore >= 80 ? "bg-green-900/50 text-green-400" :
-                            overallScore >= 50 ? "bg-yellow-900/50 text-yellow-400" :
-                            "bg-red-900/50 text-red-400"
-                        }`}>
-                            <CiCircleCheck className="text-lg"/>
-                            {overallScore}%
-                        </div>
-                        )}
-
-                        <button
-                        className="bg-blue-600 hover:bg-blue-700 active:scale-95 transition-all rounded-lg px-4 py-2 text-sm font-medium"
-                        onClick={handleSubmit}
-                        >
-                        Submit
-                        </button>
-                    </div>
-                    </div>
                 </div>
             </div>
+
+            {isOrder && customer && (
+                <GameModal
+                    customer={customer}
+                    customerState={customerState}
+                    customerMessage={customerMessage}
+                    isLeaving={isLeaving}
+                    hasLeft={hasLeft}
+                    isSpeaking={isSpeaking}
+                    notice={notice}
+                    text={text}
+                    showAnswer={showAnswer}
+                    onToggleAnswer={() => setShowAnswer(v => !v)}
+                    freeText={freeText}
+                    setFreeText={setFreeText}
+                    orders={served}
+                    details={details}
+                    attemptsTotal={result.length}
+                    attemptsUsed={served.length}
+                    isBusy={isBusy}
+                    overallScore={overallScore}
+                    passScore={PASS_SCORE}
+                    onServe={handleServe}
+                    onReplay={handleReplay}
+                    onNext={getOrder}
+                    onClose={handleCloseGame}
+                />
+            )}
         </div>
     )
 }

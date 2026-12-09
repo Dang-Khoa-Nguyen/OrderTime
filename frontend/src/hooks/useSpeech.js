@@ -61,7 +61,7 @@ export default function useSpeech() {
     const token = tokenRef.current;
 
     if (!synth) {
-      setNotice("Your browser has no built-in voice. Press Open Answer to read the order.");
+      setNotice("Your browser has no built-in voice. Press Show order to read the order.");
       fakeTalk(token, text, rate);
       return;
     }
