@@ -4,6 +4,8 @@ import Introduction from "../components/ui/Introduction"
 import StartOrder from "../components/ui/StartOrder"
 import SpeedController from "../components/controllers/SpeedController";
 import GameModal from "../components/game/GameModal";
+import LevelSelector from "../components/controllers/LevelSelector";
+import { getLevel } from "../components/game/levels";
 
 // icon imports
 import { CiCircleQuestion } from "react-icons/ci";
@@ -19,6 +21,7 @@ const REACTION_MS = 1600;       // how long the customer shows each reaction
 const LEAVE_TRANSITION_MS = 500;
 const HAPPY_LINE = "Thank you!";
 const ANGRY_LINE = "That's not what I want to order.";
+const LATE_LINE = "You are so late!";
 
 export default function Dashboard() {
     const [restaurantId, setRestaurantId] = useState(0);
@@ -29,6 +32,9 @@ export default function Dashboard() {
     const [result, setResult] = useState([])
     const [overallScore, setOverallScore] = useState(0);
     const [details, setDetails] = useState([]);           // per-item breakdown from the backend
+    const [level, setLevel] = useState(1);
+    const [deadline, setDeadline] = useState(null);       // ms timestamp the current item must be served by (timed levels)
+    const [timedOut, setTimedOut] = useState(false);
     const [isBusy, setIsBusy] = useState(false);         // checking an item or customer reacting
     const [customer, setCustomer] = useState(null);
     const [isOrder, setIsOrder] = useState(false);       // game window open
@@ -43,8 +49,28 @@ export default function Dashboard() {
     const [served, setServed] = useState([])            // every item the player has served this round
     const [remaining, setRemaining] = useState([])      // ordered items not yet served correctly
 
-    const customerState = customerMood ?? (isSpeaking ? "talking" : "idle");
-    const customerMessage = customerMood === "happy" ? HAPPY_LINE : customerMood === "angry" ? ANGRY_LINE : null;
+    const levelConfig = getLevel(level);
+    const secondsPerItem = levelConfig.secondsPerItem;
+
+    // "late" uses the angry animation with its own line.
+    const customerState = customerMood === "late" ? "angry" : customerMood ?? (isSpeaking ? "talking" : "idle");
+    const customerMessage =
+        customerMood === "happy" ? HAPPY_LINE :
+        customerMood === "angry" ? ANGRY_LINE :
+        customerMood === "late" ? LATE_LINE : null;
+
+    // Timed levels: the first item's clock starts when the customer finishes saying the order.
+    const waitingForOrderSpeech = useRef(false);
+    const orderSpeechStarted = useRef(false);
+    useEffect(() => {
+        if (!waitingForOrderSpeech.current) return
+        if (isSpeaking) {
+            orderSpeechStarted.current = true
+        } else if (orderSpeechStarted.current) {
+            waitingForOrderSpeech.current = false
+            setDeadline(Date.now() + secondsPerItem * 1000)
+        }
+    }, [isSpeaking, secondsPerItem])
 
     const clearTimers = () => {
         timers.current.forEach(clearTimeout)
@@ -55,6 +81,14 @@ export default function Dashboard() {
 
     // Stop pending mood/leave timers if the page is left mid-game.
     useEffect(() => clearTimers, [])
+
+    // Fire the time-up handler when the current item's deadline passes.
+    const timeUpRef = useRef(null)
+    useEffect(() => {
+        if (deadline == null) return
+        const t = setTimeout(() => timeUpRef.current?.(), Math.max(0, deadline - Date.now()))
+        return () => clearTimeout(t)
+    }, [deadline])
 
     const increaseSpeed = () => {
         if (newRate >= 1.2) {
@@ -87,7 +121,7 @@ export default function Dashboard() {
         const thisRound = ++round.current
         let res
         try {
-            res = await fetchOrderText(restaurantId);
+            res = await fetchOrderText(restaurantId, { minItems: levelConfig.minItems, maxItems: levelConfig.maxItems });
         } catch (e) {
             alert(e.message)
             return
@@ -98,6 +132,10 @@ export default function Dashboard() {
         setText(res.text)
         setResult(res.answers ?? [])
         setRemaining(res.answers ?? [])
+        setDeadline(null)
+        setTimedOut(false)
+        waitingForOrderSpeech.current = secondsPerItem != null
+        orderSpeechStarted.current = false
         setServed([])
         setFreeText("")
         setShowAnswer(false)
@@ -119,6 +157,8 @@ export default function Dashboard() {
         round.current++
         cancel()
         clearTimers()
+        waitingForOrderSpeech.current = false
+        setDeadline(null)
         setIsOrder(false)
         setIsBusy(false)
         setCustomerMood(null)
@@ -140,6 +180,8 @@ export default function Dashboard() {
         const thisRound = round.current
 
         setIsBusy(true)
+        setDeadline(null)   // clock pauses while the customer reacts
+        waitingForOrderSpeech.current = false
         setFreeText("")
         const nextServed = [...served, item]
         setServed(nextServed)
@@ -175,20 +217,47 @@ export default function Dashboard() {
         if (nextServed.length < result.length) {
             setCustomerMood(null)
             setIsBusy(false)
+            if (secondsPerItem != null) setDeadline(Date.now() + secondsPerItem * 1000)
             return
         }
 
-        // Out of tries: score everything served against the full order, then the customer leaves.
-        let summary
-        try {
-            summary = await fetchCheckAnswer(nextServed, result)
-        } catch (e) {
-            summary = { overallScore: 0, details: [] }
-            alert(e.message)
+        await finishRound(nextServed, thisRound)
+    }
+
+    // Time ran out on a timed level: the customer complains and leaves; unserved items count as missed.
+    const handleTimeUp = async () => {
+        if (isBusy || hasLeft) return
+        const thisRound = round.current
+        setDeadline(null)
+        setIsBusy(true)
+        setTimedOut(true)
+        setFreeText("")
+        setCustomerMood("late")
+        sayLine(LATE_LINE)
+        await wait(REACTION_MS)
+        if (thisRound !== round.current) return
+        await finishRound(served, thisRound)
+    }
+
+    // Score everything served against the full order, then the customer walks off and the summary shows.
+    const finishRound = async (servedItems, thisRound) => {
+        let summary = { overallScore: 0, details: [] }
+        if (servedItems.length > 0) {
+            try {
+                summary = await fetchCheckAnswer(servedItems, result)
+            } catch (e) {
+                alert(e.message)
+            }
         }
         if (thisRound !== round.current) return
+
+        // Nothing served (or scoring failed): every ordered item is a miss.
+        const summaryDetails = summary.details?.length ? summary.details : result.map(r => ({
+            expectedItem: r.item, expectedQty: r.qty, userItem: null, userQty: null,
+            itemScore: 0, qtyCorrect: false, finalScore: 0,
+        }))
         setOverallScore(summary.overallScore ?? 0)
-        setDetails(summary.details ?? [])
+        setDetails(summaryDetails)
 
         setIsLeaving(true)
         await wait(LEAVE_TRANSITION_MS)
@@ -198,6 +267,8 @@ export default function Dashboard() {
         setIsLeaving(false)
         setIsBusy(false)
     }
+
+    timeUpRef.current = handleTimeUp
 
     return(
         <div className="text-white text-center w-full">
@@ -212,6 +283,11 @@ export default function Dashboard() {
                         <span className="absolute right-0 top-6 hidden group-hover:block bg-gray-800 text-white text-xs px-2 py-1 rounded whitespace-nowrap border border-gray-600">
                             Show Instructions
                         </span>
+                    </div>
+
+                    <div className="w-5/6">
+                        <p className="text-xs text-gray-400 text-left italic mb-2 font-bold"> Choose your level</p>
+                        <LevelSelector level={level} setLevel={setLevel}/>
                     </div>
 
                     <div className="w-5/6">
@@ -234,6 +310,7 @@ export default function Dashboard() {
                     {isShowInstruction && (
                         <div className="w-5/6 bg-gray-800 border border-gray-600 rounded-lg px-4 py-3 text-xs text-gray-300 text-left space-y-1">
                             <h1 className="text-center text-lg font-semibold text-gray-50"> Instructions </h1>
+                            <p>⓪ Pick a <span className="text-white font-medium">level</span>. Level 2 and 3 give you 7.5 seconds per item once the customer finishes talking. Too slow and they leave! Level 3 orders 5+ items.</p>
                             <p>① Set your preferred <span className="text-white font-medium">speaking speed</span>. Each customer has their own voice. (optional)</p>
                             <p>② Select a <span className="text-white font-medium">restaurant</span> from the dropdown. (required)</p>
                             <p>③ Press <span className="text-white font-medium">Start Order</span>. A customer walks up and says their order.</p>
@@ -263,6 +340,10 @@ export default function Dashboard() {
                     details={details}
                     attemptsTotal={result.length}
                     attemptsUsed={served.length}
+                    levelName={levelConfig.name}
+                    secondsPerItem={secondsPerItem}
+                    deadline={deadline}
+                    timedOut={timedOut}
                     isBusy={isBusy}
                     overallScore={overallScore}
                     passScore={PASS_SCORE}

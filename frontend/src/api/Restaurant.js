@@ -55,10 +55,12 @@ export async function fetchOrders(payload) {
   return data;
 }
 
-/* This fetch GET a random order's text and answers (no audio). */
-export async function fetchOrderText(restaurantId) {
+/* This fetch GET a random order's text and answers (no audio).
+   minItems/maxItems set how many different dishes the customer orders. */
+export async function fetchOrderText(restaurantId, { minItems = 1, maxItems = 3 } = {}) {
+  const params = new URLSearchParams({ min_items: minItems, max_items: maxItems });
   const res = await fetch(
-    `${API_URL}/orders/${restaurantId}`,
+    `${API_URL}/orders/${restaurantId}?${params}`,
     { headers: await authHeader() }
   );
 

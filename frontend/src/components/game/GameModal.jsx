@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MdOutlineReplay, MdClose } from "react-icons/md";
 import { FaConciergeBell } from "react-icons/fa";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
@@ -26,6 +26,10 @@ export default function GameModal({
   details = [],
   attemptsTotal,
   attemptsUsed,
+  levelName,
+  secondsPerItem,
+  deadline,
+  timedOut,
   isBusy,
   overallScore,
   passScore,
@@ -76,7 +80,8 @@ export default function GameModal({
         <div className="flex items-center justify-between gap-3 px-4 py-2 bg-[#2a170f]">
           <div className="text-left">
             <p className="font-semibold">
-              {hasLeft ? "Customer served" : `${customer.name}, ${customer.role.toLowerCase()}`}
+              {hasLeft ? (timedOut ? "Customer left" : "Customer served") : `${customer.name}, ${customer.role.toLowerCase()}`}
+              <span className="ml-2 text-xs font-normal px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">{levelName}</span>
             </p>
             <p className="text-xs text-gray-300">
               {hasLeft ? "Ready for the next one?" : isSpeaking ? "Ordering..." : "Waiting for your order"}
@@ -132,7 +137,7 @@ export default function GameModal({
               <div className="w-full max-w-2xl max-h-full overflow-y-auto bg-gray-900/95 border-2 border-[#2a170f] rounded-xl px-6 py-5 flex flex-col items-center gap-4">
                 <div className="flex items-center gap-4">
                   <p className="text-lg font-semibold">
-                    {overallScore >= passScore ? "Great job!" : "Keep practising!"}
+                    {timedOut ? "Too slow — the customer left!" : overallScore >= passScore ? "Great job!" : "Keep practising!"}
                   </p>
                   <div className={`flex items-center gap-1 text-2xl font-bold px-4 py-1 rounded-full ${scoreStyle}`}>
                     <CiCircleCheck /> {overallScore}%
@@ -219,6 +224,10 @@ export default function GameModal({
                 : `${attemptsLeft} of ${attemptsTotal} item${attemptsTotal === 1 ? "" : "s"} left to serve`}
             </p>
           </div>
+
+          {secondsPerItem != null && !hasLeft && (
+            <Countdown deadline={deadline} seconds={secondsPerItem} paused={isBusy} />
+          )}
         </div>
       </div>
     </div>
@@ -287,5 +296,39 @@ function ResultTable({ details, extraItems }) {
         ))}
       </tbody>
     </table>
+  );
+}
+
+/* Timer bar for timed levels. Shows a hint until the clock starts. */
+function Countdown({ deadline, seconds, paused }) {
+  const [now, setNow] = useState(Date.now());
+
+  useEffect(() => {
+    if (deadline == null) return;
+    const id = setInterval(() => setNow(Date.now()), 100);
+    return () => clearInterval(id);
+  }, [deadline]);
+
+  if (deadline == null) {
+    return (
+      <p className="text-xs text-gray-400">
+        ⏱ {paused ? "Timer paused" : `You'll have ${seconds}s per item once the customer finishes talking.`}
+      </p>
+    );
+  }
+
+  const left = Math.max(0, (deadline - now) / 1000);
+  const pct = Math.min(100, (left / seconds) * 100);
+  const color = left <= 2 ? "bg-red-500" : left <= 4 ? "bg-yellow-400" : "bg-green-500";
+
+  return (
+    <div className="flex items-center gap-3" role="timer" aria-live="off">
+      <span className={`w-14 text-right font-mono font-bold tabular-nums ${left <= 2 ? "text-red-400" : "text-white"}`}>
+        {left.toFixed(1)}s
+      </span>
+      <div className="flex-1 h-3 rounded-full bg-gray-700 overflow-hidden border border-[#2a170f]">
+        <div className={`h-full ${color}`} style={{ width: `${pct}%` }} />
+      </div>
+    </div>
   );
 }
