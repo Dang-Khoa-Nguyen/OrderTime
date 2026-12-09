@@ -3,7 +3,7 @@ import random
 from helpers.category_types import normalize_category_type
 
 class SupabaseFunction():
-    def generate_random_order(SUPABASE_CLIENT_SERVICE,restaurant_id):
+    def generate_random_order(SUPABASE_CLIENT_SERVICE, restaurant_id, min_items=1, max_items=3):
         response = (
             SUPABASE_CLIENT_SERVICE
             .table("menu_items")
@@ -18,8 +18,10 @@ class SupabaseFunction():
         if not items:
             return {"text": "This restaurant has no menu items."}
 
-        # pick 1–3 random dishes
-        count = random.randint(1, min(3, len(items)))
+        # pick min_items–max_items random dishes (never more than the menu has)
+        upper = min(max_items, len(items))
+        lower = min(min_items, upper)
+        count = random.randint(lower, upper)
         chosen = random.sample(items, count)
 
         order_parts = []

@@ -1,11 +1,11 @@
 from supabase import create_client, Client
 from dotenv import load_dotenv
 import os
+from pathlib import Path
 
-# Load environment variables. The project keeps them in .env.local, so load that
-# explicitly (plain load_dotenv() only looks for a file literally named ".env").
-load_dotenv(".env.local")
-load_dotenv()  # fall back to a regular .env if present (e.g. in production)
+# Load environment variables from backend/.env, by absolute path so it works
+# no matter which folder the server is started from.
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 
 class SupabaseClient():

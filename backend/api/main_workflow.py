@@ -1,5 +1,5 @@
 
-from fastapi import APIRouter, File, UploadFile, Form, Request, Depends
+from fastapi import APIRouter, File, UploadFile, Form, Request, Depends, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
@@ -27,8 +27,15 @@ def get_all_restaurants(auth: AuthContext = Depends(require_auth)):
     return SupabaseFunction.get_restaurants(auth.client)
 
 @router.get("/{restaurant_id}")
-def generate_order(restaurant_id: int, auth: AuthContext = Depends(require_auth)):
-    return SupabaseFunction.generate_random_order(auth.client, restaurant_id)
+def generate_order(
+    restaurant_id: int,
+    min_items: int = Query(1, ge=1, le=8),
+    max_items: int = Query(3, ge=1, le=8),
+    auth: AuthContext = Depends(require_auth),
+):
+    return SupabaseFunction.generate_random_order(
+        auth.client, restaurant_id, min_items, max(min_items, max_items)
+    )
 
 @router.get("/get_items/{restaurant_id}")
 def get_item(restaurant_id: int, auth: AuthContext = Depends(require_auth)):
