@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../context/AuthContext";
 
@@ -13,9 +13,10 @@ export default function Login() {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  // Already logged in? Don't show the form.
+  // Already logged in? Don't show the form. (<Navigate> redirects safely;
+  // calling navigate() while rendering triggers a React warning.)
   if (user) {
-    navigate("/", { replace: true });
+    return <Navigate to="/" replace />;
   }
 
   const handleSubmit = async (e) => {
@@ -25,14 +26,14 @@ export default function Login() {
 
     try {
       if (isSignUp) {
-        const { error } = await supabase.auth.signUp({ email, password });
+        const { error } = await supabase.auth.signUp({ email: email.trim(), password });
         if (error) throw error;
         setMessage(
           "Account created. If email confirmation is on, check your inbox, then sign in."
         );
         setIsSignUp(false);
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
         navigate("/", { replace: true });
       }

@@ -27,7 +27,7 @@ export default function RestaurantController({handleDelete, onCreated}) {
       };
     
     if (uploading) {
-        return(<div>
+        return(<div className="text-white">
             It's loading.
         </div>)
     }

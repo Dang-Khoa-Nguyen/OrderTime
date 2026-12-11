@@ -21,7 +21,6 @@ export default function Menu() {
   const {restaurants, loading, error, reload} = useRestaurant();
   const [openCreate, setOpenCreate] = useState(false);
   const [editItem, setEditItem] = useState(null) 
-  console.log(restaurantId)
   const handleDelete = async () => {
       await fetchDeleteRestaurant(restaurantId);
   }
@@ -36,7 +35,6 @@ export default function Menu() {
   }
   
   const handleDeleteItem = async (itemId) => {
-    console.log(itemId)
     const data = await fetchDeleteItem(itemId)
     if (data.success) {
       fetchRestaurantMenu(restaurantId).then(data => setItems(data))

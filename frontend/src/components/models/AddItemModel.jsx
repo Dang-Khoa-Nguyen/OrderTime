@@ -64,7 +64,7 @@ export default function AddItemModel({ onClose, onSave, defaultRestaurantId = ""
           </label>
 
           {loading ? (
-            <div>
+            <div className="text-white">
               it's loading
             </div>
           ) : (
