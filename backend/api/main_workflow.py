@@ -110,17 +110,30 @@ async def upload_menu(
             target_id = restaurant_id
 
         file_bytes = await file.read()
-        ai_response = GenAIService.generate_image_to_json(file_bytes, target_id)
-        clean_json = clean_json_from_ai(ai_response)
-        result = SupabaseFunction.upload_item(auth.client, clean_json)
-        return {"success": result, "restaurant_id": target_id}
+        try:
+            ai_response = GenAIService.generate_image_to_json(file_bytes, target_id)
+            clean_json = clean_json_from_ai(ai_response)
+        except Exception as e:
+            # 502: the AI service (bad key, outage, unreadable reply) failed, not the caller.
+            print(f"ERROR: {e}")
+            return JSONResponse(
+                {"error": f"Could not read the menu file: {e}", "restaurant_id": target_id},
+                status_code=502,
+            )
+
+        if not SupabaseFunction.upload_item(auth.client, clean_json):
+            return JSONResponse(
+                {"error": "Failed to save the menu items", "restaurant_id": target_id},
+                status_code=500,
+            )
+        return {"success": True, "restaurant_id": target_id}
     except Exception as e:
         # check Flask terminal
         print(f"ERROR: {e}")
         import traceback
         # prints full traceback
         traceback.print_exc()
-        return {"error": str(e)}
+        return JSONResponse({"error": str(e)}, status_code=500)
 
 @router.delete("/{restaurant_id}")
 def delete_table(restaurant_id: int, auth: AuthContext = Depends(require_auth)):

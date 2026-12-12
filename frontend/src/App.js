@@ -2,6 +2,7 @@ import './App.css';
 import Dashboard from './pages/Dashboard';
 import Menu from './pages/Menu';
 import Login from './pages/Login';
+import Settings from './pages/Settings';
 import NavBar from "./components/layout/NavBar"
 import { AuthProvider, useAuth } from "./context/AuthContext";
 
@@ -48,6 +49,15 @@ function App() {
               element={
                 <ProtectedRoute>
                   <Menu/>
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/settings"
+              element={
+                <ProtectedRoute>
+                  <Settings/>
                 </ProtectedRoute>
               }
             />

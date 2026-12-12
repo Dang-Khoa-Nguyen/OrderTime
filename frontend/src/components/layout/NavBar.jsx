@@ -1,22 +1,16 @@
 // icon imports
 import { BiSolidFoodMenu } from "react-icons/bi";
 import { IoLogoGameControllerB } from "react-icons/io";
-import { FiLogOut } from "react-icons/fi";
+import { FiSettings } from "react-icons/fi";
 
-import { useState } from "react";
-import {Link, useNavigate} from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import UpgradeAccountModal from "../models/UpgradeAccountModal";
 
 export default function NavBar() {
-    const { user, isAnonymous, signOut } = useAuth();
-    const navigate = useNavigate();
-    const [showUpgrade, setShowUpgrade] = useState(false);
+    const { user } = useAuth();
 
-    const handleSignOut = async () => {
-        await signOut();
-        navigate("/login", { replace: true });
-    };
+    const linkStyle =
+        "flex items-center gap-2 px-2 text-lg text-gray-300 mx-5 hover:text-blue-300 transition-full duration-500 hover:-translate-y-1";
 
     return(
     <div className="flex justify-center w-full ">
@@ -25,36 +19,19 @@ export default function NavBar() {
         <div className="flex items-center">
             {user && (
                 <>
-                    <Link to="/" className="flex items-center gap-2 px-2 text-lg text-gray-300 mx-5 hover:text-blue-300 transition-full duration-500 hover:-translate-y-1">
+                    <Link to="/" className={linkStyle}>
                         <IoLogoGameControllerB/> Simulator
                     </Link>
-                    <Link to="/menu" className="flex items-center gap-2 px-2 text-lg text-gray-300 mx-5 hover:text-blue-300 transition-full duration-500 hover:-translate-y-1">
+                    <Link to="/menu" className={linkStyle}>
                         <BiSolidFoodMenu/> Menu
                     </Link>
-                    <span className="text-sm text-gray-300 mx-3 hidden sm:inline">
-                        {isAnonymous ? "Guest" : user.email}
-                    </span>
-                    {isAnonymous && (
-                        <button
-                            onClick={() => setShowUpgrade(true)}
-                            className="text-sm bg-blue-600 hover:bg-blue-700 active:scale-95 transition rounded-lg px-3 py-1.5 mx-2 text-white"
-                        >
-                            Create account
-                        </button>
-                    )}
-                    <button
-                        onClick={handleSignOut}
-                        className="flex items-center gap-2 px-2 text-lg mx-2 hover:bg-red-600 active:scale-95 transition rounded-lg px-3 py-1.5 text-white transition-full duration-300"
-                    >
-                        <FiLogOut/> Sign out
-                    </button>
+                    <Link to="/settings" className={linkStyle}>
+                        <FiSettings/> Settings
+                    </Link>
                 </>
             )}
         </div>
     </div>
-    {showUpgrade && (
-        <UpgradeAccountModal onClose={() => setShowUpgrade(false)} />
-    )}
     </div>
     )
 }
