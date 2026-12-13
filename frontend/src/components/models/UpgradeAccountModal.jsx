@@ -62,7 +62,10 @@ export default function UpgradeAccountModal({ onClose }) {
 
       // If email confirmation is on in Supabase, the account only becomes permanent
       // after the player clicks the link we just emailed ("new_email" stays set until then).
-      setDone(data.user?.new_email ? "confirm-email" : "active");
+      const pending = Boolean(data.user?.new_email);
+      // Get a new token now, so the server stops treating this user as a guest.
+      if (!pending) await supabase.auth.refreshSession();
+      setDone(pending ? "confirm-email" : "active");
     } catch (err) {
       setMessage(friendlyError(err));
     } finally {

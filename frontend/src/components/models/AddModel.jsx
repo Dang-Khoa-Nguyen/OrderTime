@@ -1,6 +1,8 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { FiPlus, FiFile, FiX } from "react-icons/fi";
 import useRestaurant from "../../hooks/useRestaurant";
+import { useAuth } from "../../context/AuthContext";
+import { fetchAiUsage } from "../../api/Restaurant";
 
 export default function AddModal({ onClose, onSave }) {
     const fileInputRef = useRef(null);
@@ -9,9 +11,18 @@ export default function AddModal({ onClose, onSave }) {
     const [uploading, setUploading] = useState(false);
     const [name, setName] = useState("");
     const [selectedFile, setSelectedFile] = useState(null);
-    const [restaurantId, setRestaurantId] = useState("");
+    const {isAnonymous} = useAuth();
+    // Guests can only create a new restaurant (adding to one needs the AI upload).
+    const [restaurantId, setRestaurantId] = useState(isAnonymous ? "0" : "");
+    const [usage, setUsage] = useState(null);   // {remaining, limit} once known
     const {restaurants, loading, error} = useRestaurant();
     /*---------- Initial ---------*/
+    useEffect(() => {
+        if (isAnonymous) return;
+        fetchAiUsage().then(setUsage).catch(() => setUsage(null)); // the server enforces the limit anyway
+    }, [isAnonymous]);
+
+    const noUploadsLeft = usage?.remaining === 0;
     
     /*-------------- Handle Change File ----------------*/
     const handleFileChange = async (e) => {
@@ -44,6 +55,14 @@ export default function AddModal({ onClose, onSave }) {
         if (!isNewRestaurant && !selectedFile) {
             alert("Please add a menu file for this restaurant.");
             return;
+        }
+        // Uploading uses one of the limited AI credits, so ask again first.
+        if (selectedFile) {
+            const left = usage ? `You have ${usage.remaining} of ${usage.limit} AI uploads left.` : "AI uploads are limited.";
+            const ok = window.confirm(
+                `Upload "${selectedFile.name}" and read it with AI?\n\n${left} This will use one.`
+            );
+            if (!ok) return;
         }
         const formData = new FormData();
         setUploading(true)
@@ -89,7 +108,7 @@ export default function AddModal({ onClose, onSave }) {
           >
             <option value="">Select available restaurant</option>
             <option key="0" value="0"> New restaurant </option>
-            {restaurants.map((res) => (
+            {!isAnonymous && restaurants.map((res) => (
               <option key={res.id} value={res.id}>
                 {res.name}
               </option>
@@ -114,19 +133,31 @@ export default function AddModal({ onClose, onSave }) {
           />
         </div>
 
+{isAnonymous ? (
+    <p className="text-xs text-gray-600 bg-gray-100 rounded-lg p-3">
+        AI menu upload is for signed-up users. Sign up in Settings to use it.
+    </p>
+) : (
 <div className="flex flex-col">
     <label className="text-xs text-gray-500 font-semibold mb-1">
         Menu file {isNewRestaurant ? "(optional)" : "(required for an existing restaurant)"}
     </label>
     <button
         type="button"
-        disabled={uploading}
+        disabled={uploading || noUploadsLeft}
         onClick={() => fileInputRef.current?.click()}
-        className="flex items-center px-4 py-2 rounded-lg border border-white 
-        hover:bg-white hover:text-black duration-200 transition text-sm"
+        className="flex items-center px-4 py-2 rounded-lg border border-gray-300 
+        hover:bg-gray-100 duration-200 transition text-sm disabled:opacity-40 disabled:cursor-not-allowed"
     >
         <FiPlus /> Add File
     </button>
+    {usage && (
+        <p className={`text-xs mt-1 ${noUploadsLeft ? "text-rose-600" : "text-gray-500"}`}>
+            {noUploadsLeft
+                ? "You have used all your AI uploads. You can still add items by hand."
+                : `${usage.remaining} of ${usage.limit} AI uploads left`}
+        </p>
+    )}
     <input
         ref={fileInputRef}
         type="file"
@@ -170,6 +201,7 @@ export default function AddModal({ onClose, onSave }) {
         </div>
     )}
 </div>
+)}
 
         <div className="flex justify-end gap-3 mt-5">
             <button type="button" 

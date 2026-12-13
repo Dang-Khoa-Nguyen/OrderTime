@@ -72,7 +72,20 @@ class FakeSupabase:
         }
 
     def table(self, name):
-        return FakeQuery(self.tables[name])
+        return FakeQuery(self.tables.setdefault(name, []))
+
+    def rpc(self, name, params):
+        """Stands in for the use_ai_credit() database function (limit of 2 per database)."""
+        assert name == "use_ai_credit"
+
+        def execute():
+            used = self.tables.setdefault("ai_usage", [])
+            if len(used) >= 2:
+                return SimpleNamespace(data=False)
+            used.append({"id": len(used) + 1, "user_id": "00000000-0000-0000-0000-000000000001"})
+            return SimpleNamespace(data=True)
+
+        return SimpleNamespace(execute=execute)
 
 
 def sample_data():

@@ -3,7 +3,7 @@ from fastapi import APIRouter, File, UploadFile, Form, Request, Depends, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from database.supabase_function import SupabaseFunction
+from database.supabase_function import SupabaseFunction, AI_UPLOAD_LIMIT
 from ai_analysist.gemini_service import GenAIService
 from ai_analysist.eleven_service import ElevenService
 from helpers.clean_ai_res import clean_json_from_ai
@@ -25,6 +25,18 @@ def init():
 def get_all_restaurants(auth: AuthContext = Depends(require_auth)):
     # RLS on the authed client returns only restaurants this user owns.
     return SupabaseFunction.get_restaurants(auth.client)
+
+# Must stay above "/{restaurant_id}", or "ai_usage" would be read as a restaurant id.
+@router.get("/ai_usage")
+def ai_usage(auth: AuthContext = Depends(require_auth)):
+    if auth.is_anonymous:
+        return {"allowed": False, "remaining": 0, "limit": AI_UPLOAD_LIMIT}
+    try:
+        remaining = SupabaseFunction.ai_uploads_left(auth.client, auth.user_id)
+    except Exception as e:
+        print(f"ERROR: {e}")
+        return JSONResponse({"error": "AI upload limit is not set up"}, status_code=503)
+    return {"allowed": remaining > 0, "remaining": remaining, "limit": AI_UPLOAD_LIMIT}
 
 @router.get("/{restaurant_id}")
 def generate_order(
@@ -92,10 +104,29 @@ async def upload_menu(
     auth: AuthContext = Depends(require_auth),
 ):
     try:
-        if restaurant_id == 0:
-            if not name or not name.strip():
-                return JSONResponse({"error": "Missing restaurant name"}, status_code=400)
+        if restaurant_id == 0 and (not name or not name.strip()):
+            return JSONResponse({"error": "Missing restaurant name"}, status_code=400)
+        if restaurant_id != 0 and not file:
+            return JSONResponse({"error": "Missing file"}, status_code=400)
 
+        # A file means a paid Gemini call. Check this BEFORE creating anything.
+        if file:
+            if auth.is_anonymous:
+                return JSONResponse(
+                    {"error": "Guests can't use AI menu upload. Sign up first."}, status_code=403
+                )
+            try:
+                has_credit = SupabaseFunction.use_ai_credit(auth.client)
+            except Exception as e:
+                # Refuse if the limit can't be checked, rather than allow unlimited use.
+                print(f"ERROR: {e}")
+                return JSONResponse({"error": "AI upload limit is not set up"}, status_code=503)
+            if not has_credit:
+                return JSONResponse(
+                    {"error": f"You have used all {AI_UPLOAD_LIMIT} AI menu uploads."}, status_code=429
+                )
+
+        if restaurant_id == 0:
             # New restaurant is owned by the logged-in user.
             target_id = SupabaseFunction.upload_new_restaurant(auth.client, name.strip(), auth.user_id)
             if target_id is None:
@@ -105,8 +136,6 @@ async def upload_menu(
             if not file:
                 return {"success": True, "restaurant_id": target_id}
         else:
-            if not file:
-                return JSONResponse({"error": "Missing file"}, status_code=400)
             target_id = restaurant_id
 
         file_bytes = await file.read()

@@ -22,7 +22,24 @@ export default function Menu() {
   const [openCreate, setOpenCreate] = useState(false);
   const [editItem, setEditItem] = useState(null) 
   const handleDelete = async () => {
-      await fetchDeleteRestaurant(restaurantId);
+    if (restaurantId === 0) {
+      alert("Select a restaurant first.")
+      return
+    }
+    const name = restaurants.find(r => r.id === restaurantId)?.name ?? "this restaurant"
+    if (!window.confirm(`Delete "${name}" and all its menu items?\n\nThis cannot be undone.`)) return
+
+    try {
+      const data = await fetchDeleteRestaurant(restaurantId)
+      if (!data.success) {
+        alert("This restaurant can't be deleted. Default menus are read only.")
+        return
+      }
+      setRestaurantId(0)
+      reload()
+    } catch (e) {
+      alert(e.message)
+    }
   }
 
   const handleAdd = async (formData) => {
@@ -78,6 +95,7 @@ export default function Menu() {
               <option>Loading...</option>
             </select>) : (
               <select 
+                value={restaurantId}
                 onChange={(e) => setRestaurantId(parseInt(e.target.value))}
                 className="pl-3 pr-9 py-2 rounded-md bg-gray-800 text-white 
                 border border-gray-200 focus:outline-none text-sm">

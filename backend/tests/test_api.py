@@ -15,8 +15,10 @@ import pytest
 # "backend.database..." would load a second copy of the module, so monkeypatching it
 # would not affect the app.
 from ai_analysist.gemini_service import GenAIService
+from api.auth import AuthContext, require_auth
 from database.supabase_client import SupabaseClient
 from database.supabase_function import SupabaseFunction
+from main import app
 from tests.conftest import USER_ID
 
 
@@ -252,4 +254,72 @@ def test_menu_upload_reports_an_error_when_saving_fails(client, monkeypatch):
     )
 
     assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
+
+
+# ---------- AI upload limit ----------
+
+MENU_FILE = {"file": ("menu.png", b"fake image", "image/png")}
+
+
+@pytest.fixture
+def gemini_calls(monkeypatch):
+    """Replace Gemini and record every time it is called."""
+    calls = []
+
+    def fake(file, restaurant_id):
+        calls.append(restaurant_id)
+        return fake_gemini_reply("[]")
+
+    monkeypatch.setattr(GenAIService, "generate_image_to_json", staticmethod(fake))
+    return calls
+
+
+@pytest.fixture
+def guest_client(client, db):
+    app.dependency_overrides[require_auth] = lambda: AuthContext(user_id="guest", client=db, is_anonymous=True)
+    return client
+
+
+def test_guest_cannot_use_ai_upload(guest_client, db, gemini_calls):
+    response = guest_client.post(f"/orders/{NEW_RESTAURANT}", data={"name": "Mine"}, files=MENU_FILE)
+
+    assert response.status_code == HTTPStatus.FORBIDDEN
+    assert gemini_calls == []
+    assert len(db.tables["restaurants"]) == 1   # nothing half-created
+
+
+def test_guest_can_still_create_a_restaurant_by_name(guest_client):
+    response = guest_client.post(f"/orders/{NEW_RESTAURANT}", data={"name": "Mine"})
+
+    assert response.json()["success"] is True
+
+
+def test_third_ai_upload_is_refused(client, gemini_calls):
+    client.post(f"/orders/{RESTAURANT_ID}", files=MENU_FILE)
+    client.post(f"/orders/{RESTAURANT_ID}", files=MENU_FILE)
+
+    response = client.post(f"/orders/{RESTAURANT_ID}", files=MENU_FILE)
+
+    assert response.status_code == HTTPStatus.TOO_MANY_REQUESTS
+    assert len(gemini_calls) == 2
+
+
+def test_upload_is_refused_when_the_limit_cannot_be_checked(client, db, gemini_calls, monkeypatch):
+    def missing_function(name, params):
+        raise RuntimeError("function use_ai_credit does not exist")
+
+    monkeypatch.setattr(db, "rpc", missing_function)
+
+    response = client.post(f"/orders/{RESTAURANT_ID}", files=MENU_FILE)
+
+    assert response.status_code == HTTPStatus.SERVICE_UNAVAILABLE
+    assert gemini_calls == []
+
+
+def test_ai_usage_shows_what_is_left(client, gemini_calls):
+    client.post(f"/orders/{RESTAURANT_ID}", files=MENU_FILE)
+
+    response = client.get("/orders/ai_usage")
+
+    assert response.json() == {"allowed": True, "remaining": 1, "limit": 2}
 

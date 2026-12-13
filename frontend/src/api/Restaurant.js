@@ -55,6 +55,13 @@ export async function fetchOrders(payload) {
   return data;
 }
 
+/* How many AI menu uploads the user has left: {allowed, remaining, limit}. */
+export async function fetchAiUsage() {
+  const res = await fetch(`${API_URL}/orders/ai_usage`, { headers: await authHeader() });
+  if (!res.ok) throw new Error("Failed to check AI uploads");
+  return res.json();
+}
+
 /* This fetch GET a random order's text and answers (no audio).
    minItems/maxItems set how many different dishes the customer orders. */
 export async function fetchOrderText(restaurantId, { minItems = 1, maxItems = 3 } = {}) {

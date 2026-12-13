@@ -2,7 +2,25 @@ import random
 
 from helpers.category_types import normalize_category_type
 
+# AI menu uploads per signed-up user. Also set in migrations/0003_ai_upload_limit.sql.
+AI_UPLOAD_LIMIT = 2
+
+
 class SupabaseFunction():
+    def use_ai_credit(SUPABASE_CLIENT_SERVICE):
+        """Take one AI upload credit. False if the user has none left."""
+        return SUPABASE_CLIENT_SERVICE.rpc("use_ai_credit", {}).execute().data is True
+
+    def ai_uploads_left(SUPABASE_CLIENT_SERVICE, user_id):
+        response = (
+            SUPABASE_CLIENT_SERVICE
+            .table("ai_usage")
+            .select("id")
+            .eq("user_id", user_id)
+            .execute()
+        )
+        return max(0, AI_UPLOAD_LIMIT - len(response.data or []))
+
     def generate_random_order(SUPABASE_CLIENT_SERVICE, restaurant_id, min_items=1, max_items=3):
         response = (
             SUPABASE_CLIENT_SERVICE
