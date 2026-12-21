@@ -1,5 +1,8 @@
+// Tests for the difficulty levels.
+// Code under test
 import { LEVELS, getLevel } from "./levels";
 
+// ===== Tests =====
 test("level 1 has no timer, levels 2 and 3 give 7.5 seconds", () => {
   expect(LEVELS.map((l) => l.secondsPerItem)).toEqual([null, 7.5, 7.5]);
 });

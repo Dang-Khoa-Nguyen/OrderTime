@@ -1,11 +1,18 @@
+// Root component: sets up login state, page routes and the navigation bar.
+// Style imports
 import './App.css';
+
+// Page imports
 import Dashboard from './pages/Dashboard';
 import Menu from './pages/Menu';
 import Login from './pages/Login';
 import Settings from './pages/Settings';
+
+// Layout and login imports
 import NavBar from "./components/layout/NavBar"
 import { AuthProvider, useAuth } from "./context/AuthContext";
 
+// Routing imports
 import {
   BrowserRouter as Router,
   Routes,
@@ -13,7 +20,8 @@ import {
   Navigate
 } from "react-router-dom";
 
-// Blocks a page until the user is logged in; otherwise sends them to /login.
+// ===== Route guards =====
+// Shows the page only to logged-in users; others are sent to /login.
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
 
@@ -26,6 +34,8 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
+// ===== App =====
+// Draws the navigation bar and the page that matches the address.
 function App() {
   return (
     <AuthProvider>

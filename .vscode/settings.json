@@ -1,3 +1,4 @@
+// Editor settings so Python imports resolve from the backend folder.
 {
   "python.analysis.extraPaths": ["./backend"]
 }

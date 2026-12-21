@@ -1,5 +1,9 @@
+# Entry point of the backend: creates the FastAPI app, allows cross-origin calls and adds the routes.
+# Web framework imports
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+# Route imports
 from api.main_workflow import router
 
 app = FastAPI()

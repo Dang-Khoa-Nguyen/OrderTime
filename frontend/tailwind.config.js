@@ -1,3 +1,4 @@
+// Tailwind settings: which files to scan, plus custom fonts and the speaking animation.
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: [

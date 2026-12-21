@@ -1,10 +1,11 @@
-// Parses free text like "2x burger, 1 cola, fries" into the
-// {qty, item} shape fetchCheckAnswer already expects.
+// Turns typed text like "2x burger, 1 cola, fries" into a list of {qty, item}.
 const LINE_PATTERN = /^(\d+)\s*x?\s*(.+)$/i;
 
 // Unique ids so rows added at different times never clash.
 let nextId = 1;
 
+// ===== Parsing =====
+// Splits on commas and new lines and reads an optional leading quantity (default 1).
 export function parseOrderText(text) {
   return text
     .split(/[,\n]/)

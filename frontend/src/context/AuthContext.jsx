@@ -1,8 +1,14 @@
+// Shares the logged-in user with the whole app and keeps it in step with Supabase.
+// React imports
 import { createContext, useContext, useEffect, useState } from "react";
+
+// Login client imports
 import { supabase } from "../lib/supabaseClient";
 
 const AuthContext = createContext(null);
 
+// ===== Provider =====
+// Loads the session, listens for changes and provides user, guest flag and signOut.
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -22,6 +28,7 @@ export function AuthProvider({ children }) {
     return () => listener.subscription.unsubscribe();
   }, []);
 
+  // Ends the current session.
   const signOut = () => supabase.auth.signOut();
 
   const value = {
@@ -35,7 +42,8 @@ export function AuthProvider({ children }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-// Handy hook so components can read the auth state.
+// ===== Hooks =====
+// Reads the auth state; throws if used outside AuthProvider.
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (ctx === null) {

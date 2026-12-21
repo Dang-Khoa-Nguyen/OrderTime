@@ -1,8 +1,11 @@
-// Fakes for the two things the tests must not depend on: Supabase login and the browser voice.
+// Shared browser-test helpers that fake Supabase login and the browser voice.
 const SUPABASE = "http://fake-supabase.test";
 
+// ===== Fake login =====
+// Encodes an object as base64url, as used inside a login token.
 const b64 = (obj) => Buffer.from(JSON.stringify(obj)).toString("base64url");
 
+// Builds a fake Supabase session for the user.
 function session(user) {
   const exp = Math.floor(Date.now() / 1000) + 3600;
   return {
@@ -17,19 +20,26 @@ function session(user) {
 
 const baseUser = { id: "e2e-user", aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {} };
 
+// ===== Fake services =====
+// Replaces the browser voice with a silent quick one and answers Supabase login calls.
 async function setup(page) {
-  // A silent voice that "speaks" for a short moment, so tests are quick and predictable.
   await page.addInitScript(() => {
+    // Stand-in utterance that only keeps the text.
     window.SpeechSynthesisUtterance = function (text) {
       this.text = text;
     };
     Object.defineProperty(window, "speechSynthesis", {
       configurable: true,
       value: {
+        // No voices are installed.
         getVoices: () => [],
+        // Voice list changes are ignored.
         addEventListener() {},
+        // Nothing was registered, so there is nothing to remove.
         removeEventListener() {},
+        // Stopping does nothing in this stand-in.
         cancel() {},
+        // "Speaks" for a short moment by firing start and end events.
         speak(u) {
           setTimeout(() => u.onstart && u.onstart(), 20);
           setTimeout(() => u.onend && u.onend(), 200);
@@ -44,6 +54,7 @@ async function setup(page) {
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
 
     const url = new URL(request.url());
+    // Replies to the request with JSON.
     const json = (body) => route.fulfill({ status: 200, headers: cors, contentType: "application/json", body: JSON.stringify(body) });
 
     if (url.pathname === "/auth/v1/signup") return json(session({ ...baseUser, is_anonymous: true }));
@@ -55,6 +66,8 @@ async function setup(page) {
   });
 }
 
+// ===== Player actions =====
+// Logs in as a guest and waits for the simulator.
 async function continueAsGuest(page) {
   await page.goto("/login");
   await page.getByRole("button", { name: "Continue as Guest" }).click();
@@ -70,6 +83,7 @@ async function startOrder(page, level = "Level 1") {
   return (await (await response).json()).answers;
 }
 
+// Types one item and presses Enter.
 async function serve(page, text) {
   const input = page.getByPlaceholder(/Type one item/);
   await input.fill(text);

@@ -1,6 +1,12 @@
+// Starts the React app and mounts it into the page.
+// React imports
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+
+// Style imports
 import './index.css';
+
+// App imports
 import App from './App';
 import reportWebVitals from './reportWebVitals';
 

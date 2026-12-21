@@ -1,11 +1,17 @@
-// icon imports
+// Top navigation bar; the page links appear only when logged in.
+// Icon imports
 import { BiSolidFoodMenu } from "react-icons/bi";
 import { IoLogoGameControllerB } from "react-icons/io";
 import { FiSettings } from "react-icons/fi";
 
+// Navigation imports
 import { Link } from "react-router-dom";
+
+// Login imports
 import { useAuth } from "../../context/AuthContext";
 
+// ===== Components =====
+// Shows the app name and links to Simulator, Menu and Settings.
 export default function NavBar() {
     const { user } = useAuth();
 

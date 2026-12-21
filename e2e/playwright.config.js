@@ -1,4 +1,8 @@
+// Browser test settings: starts the fake-backed backend and the built frontend, then runs Chromium.
+// Test framework imports
 const { defineConfig, devices } = require("@playwright/test");
+
+// Node imports
 const path = require("path");
 const fs = require("fs");
 

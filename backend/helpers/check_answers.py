@@ -1,7 +1,11 @@
+# Compares what the player typed with what the customer ordered and scores it.
+# Standard library imports
 from difflib import SequenceMatcher
 
 class CheckAnswer:
 
+    # ===== Matching =====
+    # Returns how alike two strings are (0 to 1), ignoring case and surrounding spaces.
     @staticmethod
     def similarity(a: str, b: str) -> float:
         # normalize both strings
@@ -9,6 +13,7 @@ class CheckAnswer:
         b = b.lower().strip()
         return SequenceMatcher(None, a, b).ratio()
 
+    # Finds the ordered item whose name is closest to what the user typed.
     @staticmethod
     def find_best_match(user_item: str, result_orders: list) -> dict:
         best_score = 0
@@ -25,6 +30,9 @@ class CheckAnswer:
             "itemScore": round(best_score * 100)
         }
 
+    # ===== Scoring =====
+    # Scores each ordered item by name similarity, halving it for a wrong quantity.
+    # Returns the average over the ordered items plus a per-item breakdown.
     @staticmethod
     def compare_orders(user_orders: list, result_orders: list) -> dict:
         if not user_orders or not result_orders:

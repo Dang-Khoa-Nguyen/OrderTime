@@ -1,8 +1,14 @@
+// Sign-in and sign-up page, with a guest option.
+// React and navigation imports
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
+
+// Login imports
 import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../context/AuthContext";
 
+// ===== Page =====
+// Shows the form, or redirects home if already logged in.
 export default function Login() {
   const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState("");
@@ -19,6 +25,8 @@ export default function Login() {
     return <Navigate to="/" replace />;
   }
 
+  // ===== Handlers =====
+  // Signs up or signs in with email and password.
   const handleSubmit = async (e) => {
     e.preventDefault();
     setMessage(null);
@@ -44,6 +52,7 @@ export default function Login() {
     }
   };
 
+  // Starts an anonymous guest session.
   const handleGuest = async () => {
     setMessage(null);
     setBusy(true);

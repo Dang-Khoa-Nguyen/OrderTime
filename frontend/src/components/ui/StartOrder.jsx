@@ -1,6 +1,9 @@
-// icon imports
+// Button that starts a new customer order.
+// Icon imports
 import { FaPlay } from "react-icons/fa6";
 
+// ===== Components =====
+// Calls getOrder when pressed.
 export default function StartOrder({getOrder}) {
     return(
     <div className="w-full">

@@ -1,5 +1,9 @@
+// Box that reveals or hides the customer's order text. Not used by any page at the moment.
+// Icon imports
 import { FaEyeSlash } from "react-icons/fa";
 
+// ===== Components =====
+// Shows the order when open, otherwise a locked placeholder.
 export default function AnswerBox({text, isOpen}) {
     return(
     <div className="w-5/6 mb-3">

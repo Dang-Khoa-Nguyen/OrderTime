@@ -1,3 +1,4 @@
+<!-- Project overview: what OrderTime is, how to run it and what it looks like. -->
 # OrderTime
 ## Description
 OrderTime is a practice platform designed to help users sharpen their listening and order-taking skills before starting a part-time job in a restaurant. The app simulates realistic customer interactions using web voices.

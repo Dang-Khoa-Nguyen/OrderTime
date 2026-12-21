@@ -1,8 +1,13 @@
+// A customer with a speech bubble and walk-in, leave and mood animations.
+// Style imports
 import "./PixelCustomer.css";
+
+// Component imports
 import PixelSprite from "./PixelSprite";
 
-// state: "idle" | "talking" | "happy" | "angry"
-// Happy/angry reuse the idle frames; the wrapper's CSS adds the hop/shake.
+// ===== Components =====
+// state is "idle", "talking", "happy" or "angry".
+// Happy and angry reuse the idle frames and add a hop or shake with CSS.
 export default function PixelCustomer({ customer, state = "idle", message, leaving = false, size = 144 }) {
   return (
     <div

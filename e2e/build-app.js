@@ -1,5 +1,6 @@
-// Builds the frontend for the browser tests. These values replace the ones in
-// frontend/.env, so the test build can never talk to the real Supabase project.
+// Builds the frontend for the browser tests with fake settings.
+// These values replace the ones in frontend/.env, so the test build can never talk to the real Supabase project.
+// Node imports
 const { execSync } = require("child_process");
 const path = require("path");
 

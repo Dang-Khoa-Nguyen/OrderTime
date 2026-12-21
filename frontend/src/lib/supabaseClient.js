@@ -1,3 +1,5 @@
+// Creates the one Supabase client the frontend uses for login.
+// Database imports
 import { createClient } from "@supabase/supabase-js";
 
 // These come from your Supabase project settings (Project Settings -> API).

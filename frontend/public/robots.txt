@@ -1,3 +1,4 @@
+# Tells search engine crawlers that the whole site may be visited.
 # https://www.robotstxt.org/robotstxt.html
 User-agent: *
 Disallow:

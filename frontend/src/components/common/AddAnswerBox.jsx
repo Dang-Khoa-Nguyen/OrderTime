@@ -1,3 +1,6 @@
+// Small plus button. Not used by any page at the moment.
+// ===== Components =====
+// Calls onClick when pressed.
 export default function AddAnswerBox({ onClick }) {
   return (
     <button

@@ -1,9 +1,15 @@
-// Guests can't use AI upload, and costly or destructive actions ask first.
+// Browser tests: guests cannot use AI upload, and costly or destructive actions ask first.
+// Test framework imports
 const { test, expect } = require("@playwright/test");
+
+// Test helper imports
 const { setup, continueAsGuest } = require("./helpers");
 
+// ===== Setup =====
 test.beforeEach(async ({ page }) => setup(page));
 
+// ===== Helpers =====
+// Logs in as the fake real user and waits for the simulator.
 async function signIn(page) {
   await page.goto("/login");
   await page.getByPlaceholder("you@example.com").fill("waiter@example.com");
@@ -12,6 +18,7 @@ async function signIn(page) {
   await page.getByText("Simulation Panel").waitFor();
 }
 
+// ===== Tests: safety =====
 test("a guest has no AI upload option", async ({ page }) => {
   await continueAsGuest(page);
   await page.getByRole("link", { name: "Menu" }).click();

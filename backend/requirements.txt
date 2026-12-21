@@ -1,3 +1,4 @@
+# Python packages the backend needs to run.
 # Direct dependencies only. pip resolves the rest, which keeps this working on
 # newer Python versions (e.g. 3.14) instead of pinning conflicting transitive deps.
 fastapi==0.136.1

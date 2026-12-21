@@ -1,3 +1,4 @@
+// TypeScript settings for the frontend (type checking only; the build compiles the code).
 {
   "compilerOptions": {
     "target": "es5",

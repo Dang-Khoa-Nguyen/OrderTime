@@ -1,3 +1,4 @@
+# Backend files that must stay out of git: secrets and Python caches.
 /.env
 .env.local
 .env.*.local

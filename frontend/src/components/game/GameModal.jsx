@@ -1,14 +1,22 @@
+// The game window: customer scene, serving input, timer and the final result table.
+// React imports
 import { useEffect, useRef, useState } from "react";
+
+// Icon imports
 import { MdOutlineReplay, MdClose } from "react-icons/md";
 import { FaConciergeBell } from "react-icons/fa";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { CiCircleCheck } from "react-icons/ci";
+
+// Component imports
 import PixelCustomer from "./PixelCustomer";
+
+// Style imports
 import "./GameModal.css";
 
-/* Full-screen game window: the diner scene with the customer on top,
-   the serving area below it. The player serves one item at a time and gets
-   as many tries as the customer ordered items. Scores only appear at the end. */
+// ===== Components =====
+// Full-screen game window: the diner scene on top and the serving area below.
+// The player serves one item per try, and scores appear only at the end.
 export default function GameModal({
   customer,
   customerState,
@@ -44,6 +52,7 @@ export default function GameModal({
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    // Closes the game when Escape is pressed.
     const onKey = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => {
@@ -234,7 +243,8 @@ export default function GameModal({
   );
 }
 
-/* Label + colour for one ordered item, based on the backend's scoring. */
+// ===== Result summary =====
+// Gives the label and colour for one ordered item, based on its score.
 function itemStatus(d) {
   if (d.finalScore === 0) return { label: "Missed", style: "bg-red-900/60 text-red-300" };
   if (!d.qtyCorrect) return { label: "Wrong quantity", style: "bg-yellow-900/60 text-yellow-300" };
@@ -242,7 +252,7 @@ function itemStatus(d) {
   return { label: "Correct", style: "bg-green-900/60 text-green-300" };
 }
 
-/* Side-by-side view: what the customer ordered vs what the player typed. */
+// Table comparing what the customer ordered with what the player typed.
 function ResultTable({ details, extraItems }) {
   if (details.length === 0) return null;
 
@@ -299,7 +309,8 @@ function ResultTable({ details, extraItems }) {
   );
 }
 
-/* Timer bar for timed levels. Shows a hint until the clock starts. */
+// ===== Timer =====
+// Countdown bar for timed levels; shows a hint until the clock starts.
 function Countdown({ deadline, seconds, paused }) {
   const [now, setNow] = useState(Date.now());
 

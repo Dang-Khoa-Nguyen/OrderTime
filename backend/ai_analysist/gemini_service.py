@@ -1,15 +1,26 @@
-from google import genai
-from google.genai import types
+# Gemini service that reads a menu image and lists the items on it.
+# Standard library imports
+import base64
 import os
 import sys
+
+# Make the backend folder importable when this file is used on its own
 project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, project_root)
-import base64
+
+# AI service imports
+from google import genai
+from google.genai import types
+
+# Helper and settings imports
 from helpers.category_types import CATEGORY_TYPES
 from dotenv import load_dotenv
 
 
 class GenAIService:
+    # ===== Image preparation =====
+    # Returns the menu image as base64 text, given raw bytes.
+    # The other input types do not work yet, because FileStorage is never imported.
     @staticmethod
     def encode_image(file):
         # Case 1: raw bytes (FastAPI UploadFile already read)
@@ -28,6 +39,9 @@ class GenAIService:
         else:
             raise ValueError("Unsupported image type")
     
+    # ===== AI request =====
+    # Sends the menu image to Gemini and asks for its items as JSON.
+    # Returns the raw response; clean_json_from_ai parses it.
     @staticmethod
     def generate_image_to_json(file, restaurant_id):
         load_dotenv()

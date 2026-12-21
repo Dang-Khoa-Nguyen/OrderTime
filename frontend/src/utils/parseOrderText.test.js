@@ -1,7 +1,12 @@
+// Tests for reading typed orders.
+// Code under test
 import { parseOrderText } from "./parseOrderText";
 
+// ===== Helpers =====
+// Parses text and drops the ids, so results are easy to compare.
 const simple = (text) => parseOrderText(text).map(({ qty, item }) => ({ qty, item }));
 
+// ===== Tests =====
 test('reads "2x burger, 1 cola"', () => {
   expect(simple("2x burger, 1 cola")).toEqual([
     { qty: 2, item: "burger" },

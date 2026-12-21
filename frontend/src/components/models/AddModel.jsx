@@ -1,13 +1,20 @@
+// Dialog for creating a restaurant and uploading a menu file for the AI to read.
+// React imports
 import { useState, useRef, useEffect } from "react";
+
+// Icon imports
 import { FiPlus, FiFile, FiX } from "react-icons/fi";
+
+// Hook, login and API imports
 import useRestaurant from "../../hooks/useRestaurant";
 import { useAuth } from "../../context/AuthContext";
 import { fetchAiUsage } from "../../api/Restaurant";
 
+// ===== Components =====
+// Form for a new restaurant name and/or a menu file; guests cannot upload files.
 export default function AddModal({ onClose, onSave }) {
     const fileInputRef = useRef(null);
 
-    /*-------------- Variables ----------------*/
     const [uploading, setUploading] = useState(false);
     const [name, setName] = useState("");
     const [selectedFile, setSelectedFile] = useState(null);
@@ -16,7 +23,6 @@ export default function AddModal({ onClose, onSave }) {
     const [restaurantId, setRestaurantId] = useState(isAnonymous ? "0" : "");
     const [usage, setUsage] = useState(null);   // {remaining, limit} once known
     const {restaurants, loading, error} = useRestaurant();
-    /*---------- Initial ---------*/
     useEffect(() => {
         if (isAnonymous) return;
         fetchAiUsage().then(setUsage).catch(() => setUsage(null)); // the server enforces the limit anyway
@@ -24,21 +30,24 @@ export default function AddModal({ onClose, onSave }) {
 
     const noUploadsLeft = usage?.remaining === 0;
     
-    /*-------------- Handle Change File ----------------*/
+    // ===== File handlers =====
+    // Remembers the chosen file.
     const handleFileChange = async (e) => {
         const selected = e.target.files?.[0];
         if (!selected) return;
         setSelectedFile(selected);
     }
 
+    // Clears the chosen file.
     const handleRemoveFile = () => {
         setSelectedFile(null);
         if (fileInputRef.current) fileInputRef.current.value = "";
     }
 
-    /*-------------- Handle Submit ----------------*/
     const isNewRestaurant = restaurantId === "0";
 
+    // ===== Submit handler =====
+    // Validates the form, confirms before using an AI credit and passes the data to onSave.
     const handleSubmit = (e) => {
         e.preventDefault();
 

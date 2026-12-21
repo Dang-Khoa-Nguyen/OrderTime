@@ -1,6 +1,9 @@
-// icon imports
+// Button that replays the customer's order. Not used by any page at the moment.
+// Icon imports
 import { MdOutlineReplay } from "react-icons/md";
 
+// ===== Components =====
+// Calls handleReplay when pressed.
 export default function ReplayOrder({handleReplay}) {
     return(
     <div className="w-full">

@@ -1,3 +1,6 @@
+// Placeholder skeleton shown while the menu page loads.
+// ===== Components =====
+// Draws a greyed-out selector and table.
 export default function MenuLoader() {
   return (
      <div className="p-6 w-5/6 mx-auto animate-pulse">

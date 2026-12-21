@@ -1,32 +1,45 @@
-
+# HTTP endpoints under /orders: restaurants, menu items, random orders, scoring and AI menu upload.
+# Web framework imports
 from fastapi import APIRouter, File, UploadFile, Form, Request, Depends, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+# Database and login imports
 from database.supabase_function import SupabaseFunction, AI_UPLOAD_LIMIT
+from api.auth import require_auth, AuthContext
+
+# AI and voice service imports
 from ai_analysist.gemini_service import GenAIService
 from ai_analysist.eleven_service import ElevenService
+
+# Helper imports
 from helpers.clean_ai_res import clean_json_from_ai
 from helpers.check_answers import CheckAnswer
-from api.auth import require_auth, AuthContext
 
 # The URL for the api to connect
 router = APIRouter(prefix="/orders")
 
+# Body of the /speak request.
 class SpeakRequest(BaseModel):
     speed: float
     tone: float
 
+# ===== Status =====
+# Health check that confirms the API is running.
 @router.get("/")
 def init():
     return {"success": True}
 
+# ===== Restaurant and order reads =====
+# Lists the restaurants this user is allowed to see.
 @router.get("/get_restaurants")
 def get_all_restaurants(auth: AuthContext = Depends(require_auth)):
     # RLS on the authed client returns only restaurants this user owns.
     return SupabaseFunction.get_restaurants(auth.client)
 
 # Must stay above "/{restaurant_id}", or "ai_usage" would be read as a restaurant id.
+# Says how many AI menu uploads the user has left. Guests always get zero,
+# and 503 means the limit has not been set up in the database.
 @router.get("/ai_usage")
 def ai_usage(auth: AuthContext = Depends(require_auth)):
     if auth.is_anonymous:
@@ -38,6 +51,8 @@ def ai_usage(auth: AuthContext = Depends(require_auth)):
         return JSONResponse({"error": "AI upload limit is not set up"}, status_code=503)
     return {"allowed": remaining > 0, "remaining": remaining, "limit": AI_UPLOAD_LIMIT}
 
+# Returns a random customer order for one restaurant.
+# min_items and max_items set how many different dishes are picked.
 @router.get("/{restaurant_id}")
 def generate_order(
     restaurant_id: int,
@@ -49,6 +64,7 @@ def generate_order(
         auth.client, restaurant_id, min_items, max(min_items, max_items)
     )
 
+# Lists the menu items of one restaurant.
 @router.get("/get_items/{restaurant_id}")
 def get_item(restaurant_id: int, auth: AuthContext = Depends(require_auth)):
     try:
@@ -57,6 +73,8 @@ def get_item(restaurant_id: int, auth: AuthContext = Depends(require_auth)):
         print(f"ERROR: {e}")
         return JSONResponse({"message": str(e)}, status_code=500)
 
+# ===== Game =====
+# Scores what the player typed against what the customer ordered.
 @router.post("/check_answer")
 async def check_answer(request: Request):
     data = await request.json()
@@ -66,6 +84,8 @@ async def check_answer(request: Request):
     result = CheckAnswer.compare_orders(user_orders, result_orders)
     return result
 
+# Meant to return an order with recorded voice audio. It does not work at the moment,
+# because ElevenService has no generate_mock_voice; the app uses the browser voice instead.
 @router.post("/speak/{restaurant_id}")
 async def speak(restaurant_id: int, data: SpeakRequest, auth: AuthContext = Depends(require_auth)):
     text = SupabaseFunction.generate_random_order(auth.client, restaurant_id)
@@ -74,6 +94,8 @@ async def speak(restaurant_id: int, data: SpeakRequest, auth: AuthContext = Depe
     audio_base64 = ElevenService.generate_mock_voice(text, speed, tone)
     return {"text": text['text'], "audio": audio_base64, "answers": text['answers']}
 
+# ===== Menu changes =====
+# Adds one menu item from the submitted form.
 @router.post("/add_item")
 async def add_item(request: Request, auth: AuthContext = Depends(require_auth)):
     try:
@@ -85,6 +107,7 @@ async def add_item(request: Request, auth: AuthContext = Depends(require_auth)):
         print(f"ERROR: {e}")
         return JSONResponse({"error": str(e)}, status_code=500)
 
+# Updates one menu item from the submitted form.
 @router.post("/edit_item")
 async def edit_item(request: Request, auth: AuthContext = Depends(require_auth)):
     try:
@@ -96,6 +119,8 @@ async def edit_item(request: Request, auth: AuthContext = Depends(require_auth))
         print(f"ERROR: {e}")
         return JSONResponse({"error": str(e)}, status_code=500)
 
+# Creates a restaurant (id 0) and/or reads a menu file with AI to add its items.
+# A file costs one AI credit, so guests and users with no credits are refused first.
 @router.post("/{restaurant_id}")
 async def upload_menu(
     restaurant_id: int,
@@ -157,18 +182,18 @@ async def upload_menu(
             )
         return {"success": True, "restaurant_id": target_id}
     except Exception as e:
-        # check Flask terminal
         print(f"ERROR: {e}")
         import traceback
-        # prints full traceback
         traceback.print_exc()
         return JSONResponse({"error": str(e)}, status_code=500)
 
+# Deletes a restaurant together with its menu items.
 @router.delete("/{restaurant_id}")
 def delete_table(restaurant_id: int, auth: AuthContext = Depends(require_auth)):
     success = SupabaseFunction.delete_restaurant(auth.client, restaurant_id)
     return {"success": success}
 
+# Deletes one menu item.
 @router.delete("/delete_item/{item_id}")
 def delete_an_item(item_id: int, auth: AuthContext = Depends(require_auth)):
     success = SupabaseFunction.delete_item(auth.client, item_id)

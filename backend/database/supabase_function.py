@@ -1,5 +1,8 @@
+# All database queries for restaurants, menu items, random orders and the AI upload limit.
+# Standard library imports
 import random
 
+# Helper imports
 from helpers.category_types import normalize_category_type
 
 # AI menu uploads per signed-up user. Also set in migrations/0003_ai_upload_limit.sql.
@@ -7,10 +10,13 @@ AI_UPLOAD_LIMIT = 2
 
 
 class SupabaseFunction():
+    # ===== AI upload limit =====
+    # Takes one AI upload credit through a database function.
+    # Returns False if the user has none left.
     def use_ai_credit(SUPABASE_CLIENT_SERVICE):
-        """Take one AI upload credit. False if the user has none left."""
         return SUPABASE_CLIENT_SERVICE.rpc("use_ai_credit", {}).execute().data is True
 
+    # Counts how many AI uploads this user still has.
     def ai_uploads_left(SUPABASE_CLIENT_SERVICE, user_id):
         response = (
             SUPABASE_CLIENT_SERVICE
@@ -21,6 +27,9 @@ class SupabaseFunction():
         )
         return max(0, AI_UPLOAD_LIMIT - len(response.data or []))
 
+    # ===== Order generation =====
+    # Picks random dishes and quantities from a restaurant's menu.
+    # Returns the sentence the customer says plus the expected {qty, item} answers.
     def generate_random_order(SUPABASE_CLIENT_SERVICE, restaurant_id, min_items=1, max_items=3):
         response = (
             SUPABASE_CLIENT_SERVICE
@@ -56,6 +65,8 @@ class SupabaseFunction():
 
         return {"text": sentence, "answers": answers}
 
+    # ===== Database reads =====
+    # Returns the id and name of every restaurant the client may see.
     def get_restaurants(SUPABASE_CLIENT_SERVICE):
         # Fetch all restaurant
         response = (
@@ -67,6 +78,7 @@ class SupabaseFunction():
 
         return response.data if response.data else []
     
+    # Returns the menu items of one restaurant.
     def get_items(SUPABASE_CLIENT_SERVICE, restaurant_id):
         response = (
             SUPABASE_CLIENT_SERVICE
@@ -77,6 +89,9 @@ class SupabaseFunction():
         )
         return response.data or []
     
+    # ===== Menu item writes =====
+    # Adds a menu item unless the restaurant already has one with the same name.
+    # Returns False if nothing was inserted.
     def add_item(SUPABASE_CLIENT_SERVICE,item):
         # Check if item already exists
         existing = (
@@ -106,6 +121,8 @@ class SupabaseFunction():
             )
         return bool(response.data)
 
+    # Updates the name, category and price of an existing item.
+    # Returns False if the item does not exist or cannot be changed.
     def edit_item(SUPABASE_CLIENT_SERVICE,item):
         # Check if item already exists
         existing = (
@@ -135,6 +152,8 @@ class SupabaseFunction():
         return bool(response.data)
         
         
+    # Adds a list of items, skipping duplicates.
+    # Returns False if any insert raises an error.
     def upload_item(SUPABASE_CLIENT_SERVICE, items):
         try:
             for item in items:
@@ -149,6 +168,8 @@ class SupabaseFunction():
             print("upload_item failed:", e)
             return False
 
+    # ===== Restaurant writes =====
+    # Returns the name unchanged if it is free, otherwise adds a number suffix (name_1, name_2...).
     def get_unique_restaurant_name(SUPABASE_CLIENT_SERVICE, restaurant_name):
         # Check how many restaurants have the same base name
         response = (
@@ -177,6 +198,7 @@ class SupabaseFunction():
 
         return f"{restaurant_name}_{counter}"
 
+    # Creates a restaurant owned by the given user and returns its id, or None on failure.
     def upload_new_restaurant(SUPABASE_CLIENT_SERVICE, restaurant_name, user_id=None):
         unique_name = SupabaseFunction.get_unique_restaurant_name(SUPABASE_CLIENT_SERVICE,restaurant_name)
 
@@ -199,6 +221,7 @@ class SupabaseFunction():
         return None
             
     
+    # Deletes a restaurant's menu items and then the restaurant itself.
     def delete_restaurant(SUPABASE_CLIENT_SERVICE, restaurant_id):
         # Delete the child menu items first so we don't orphan them / hit a
         # foreign-key error (done here instead of relying on ON DELETE CASCADE).
@@ -220,6 +243,8 @@ class SupabaseFunction():
 
         return bool(response_restaurant.data)
     
+    # ===== Item deletion =====
+    # Deletes one menu item and returns False if nothing was deleted.
     def delete_item(SUPABASE_CLIENT_SERVICE, item_id):
         response_items = (
              SUPABASE_CLIENT_SERVICE

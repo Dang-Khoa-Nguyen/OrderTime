@@ -1,8 +1,13 @@
+// Dialog that upgrades a guest to a permanent account.
+// React imports
 import { useEffect, useState } from "react";
+
+// Login imports
 import { supabase } from "../../lib/supabaseClient";
 
-/* Supabase's messages can be confusing (for anonymous users it even prints an empty
-   address: 'Email address "" is invalid'), so explain the common cases in plain words. */
+// ===== Helpers =====
+// Turns a Supabase error into plain words, since some of its messages are confusing
+// (for guests it can print an empty address: 'Email address "" is invalid').
 function friendlyError(err) {
   const text = err.message || "Something went wrong";
   switch (err.code) {
@@ -24,9 +29,9 @@ function friendlyError(err) {
   }
 }
 
-/* Turns the current guest into a real account.
-   updateUser() adds an email + password to the SAME Supabase user, so the user id
-   (and every restaurant/item owned by it) stays exactly as it is. */
+// ===== Components =====
+// Form that turns a guest into a real account by adding an email and password
+// to the same user, so everything they own stays theirs.
 export default function UpgradeAccountModal({ onClose }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -37,11 +42,14 @@ export default function UpgradeAccountModal({ onClose }) {
 
   // Esc closes the form.
   useEffect(() => {
+    // Closes the form when Escape is pressed.
     const onKey = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  // ===== Handlers =====
+  // Saves the email and password, then refreshes the login or asks to confirm by email.
   const handleSubmit = async (e) => {
     e.preventDefault();
     setMessage(null);

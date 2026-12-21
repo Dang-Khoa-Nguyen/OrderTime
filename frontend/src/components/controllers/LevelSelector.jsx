@@ -1,6 +1,9 @@
+// Buttons for picking the game level.
+// Game data imports
 import { LEVELS } from "../game/levels";
 
-// Three buttons to pick the game level; the selected one is highlighted.
+// ===== Components =====
+// Shows one button per level and highlights the selected one.
 export default function LevelSelector({ level, setLevel }) {
   return (
     <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Game level">

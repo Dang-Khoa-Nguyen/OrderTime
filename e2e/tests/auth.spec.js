@@ -1,8 +1,14 @@
+// Browser tests for login redirects and the Settings page.
+// Test framework imports
 const { test, expect } = require("@playwright/test");
+
+// Test helper imports
 const { setup, continueAsGuest } = require("./helpers");
 
+// ===== Setup =====
 test.beforeEach(async ({ page }) => setup(page));
 
+// ===== Tests: login and settings =====
 test("a visitor who is not logged in is sent to the login page", async ({ page }) => {
   await page.goto("/settings");
   await expect(page).toHaveURL(/\/login$/);

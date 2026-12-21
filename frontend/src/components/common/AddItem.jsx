@@ -1,4 +1,6 @@
-
+// Button that opens the add-item dialog.
+// ===== Components =====
+// Opens the dialog when pressed.
 export default function AddItem({setOpenCreate}) {
     return(
         <button

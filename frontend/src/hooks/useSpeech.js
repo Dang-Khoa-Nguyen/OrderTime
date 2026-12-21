@@ -1,3 +1,5 @@
+// Hook that reads text aloud with the browser's built-in voice and reports when it is speaking.
+// React imports
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const START_TIMEOUT_MS = 1500;
@@ -7,6 +9,8 @@ const MALE = /\bmale|david|daniel|alex|fred|george|guy|ryan|mark|tom|oliver|bria
 
 const synth = typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
 
+// ===== Helpers =====
+// Picks an English voice whose name suggests the given sex, else any English voice.
 function pickVoice(voices, sex) {
   const english = voices.filter((v) => /^en/i.test(v.lang));
   const match = sex === "f"
@@ -15,7 +19,8 @@ function pickVoice(voices, sex) {
   return match || english[0] || null;
 }
 
-// Reads text aloud with the browser's voice; isSpeaking follows the utterance's start/end.
+// ===== Hooks =====
+// Returns speak, cancel, isSpeaking and a notice for when the voice cannot be used.
 export default function useSpeech() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [notice, setNotice] = useState(null);
@@ -23,6 +28,7 @@ export default function useSpeech() {
   const tokenRef = useRef(0);
   const timersRef = useRef([]);
 
+  // Cancels all pending timeouts.
   const clearTimers = () => {
     timersRef.current.forEach(clearTimeout);
     timersRef.current = [];
@@ -30,6 +36,7 @@ export default function useSpeech() {
 
   useEffect(() => {
     if (!synth) return;
+    // Stores the voices, which some browsers only provide after a delay.
     const load = () => { voicesRef.current = synth.getVoices(); };
     load();
     synth.addEventListener("voiceschanged", load);
@@ -40,6 +47,8 @@ export default function useSpeech() {
     };
   }, []);
 
+  // ===== Speech controls =====
+  // Stops talking and makes callbacks from the old utterance be ignored.
   const cancel = useCallback(() => {
     tokenRef.current++;
     clearTimers();
@@ -47,6 +56,7 @@ export default function useSpeech() {
     setIsSpeaking(false);
   }, []);
 
+  // Marks the customer as speaking for about as long as the text would take, without sound.
   const fakeTalk = useCallback((token, text, rate) => {
     setIsSpeaking(true);
     const ms = (text.length * FAKE_MS_PER_CHAR) / rate;
@@ -55,6 +65,8 @@ export default function useSpeech() {
     }, ms));
   }, []);
 
+  // Speaks the text with the given pitch, rate and voice.
+  // Falls back to silent talking if the voice is missing or does not start.
   const speak = useCallback((text, { pitch = 1, rate = 1, sex } = {}) => {
     cancel();
     setNotice(null);
@@ -74,11 +86,13 @@ export default function useSpeech() {
     if (voice) utterance.voice = voice;
 
     let started = false;
+    // Marks speaking as started, unless a newer call has replaced this one.
     utterance.onstart = () => {
       if (token !== tokenRef.current) return;
       started = true;
       setIsSpeaking(true);
     };
+    // Marks speaking as finished when the voice ends or fails.
     utterance.onend = utterance.onerror = () => {
       if (token !== tokenRef.current) return;
       clearTimers();

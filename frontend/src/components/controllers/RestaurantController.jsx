@@ -1,15 +1,26 @@
+// Create, edit and delete buttons for restaurants. The edit button does nothing yet.
+// Icon imports
 import { FaRegPlusSquare } from "react-icons/fa";
 import { RiDeleteBin7Fill } from "react-icons/ri";
 import { CiEdit } from "react-icons/ci";
 
+// API imports
 import { fetchUploadMenu } from "../../api/Restaurant";
+
+// Component imports
 import AddModal from "../models/AddModel";
+
+// React imports
 import { useState } from "react";
 
+// ===== Components =====
+// Shows the buttons and opens the create dialog.
 export default function RestaurantController({handleDelete, onCreated}) {
     const [openCreate, setOpenCreate] = useState(false);
     const [uploading, setUploading] = useState(false);
 
+    // ===== Handlers =====
+    // Sends the new restaurant or menu file and reports any error.
     const handleCreate = async (formData) => {
         try {
             setUploading(true);

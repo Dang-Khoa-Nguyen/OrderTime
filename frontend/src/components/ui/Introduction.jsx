@@ -1,4 +1,6 @@
-// icon imports
+// Title and short description at the top of the simulator.
+// ===== Components =====
+// Shows the heading and tagline.
 export default function Introduction() {
     return(
     <div className="h-20 mt-4">

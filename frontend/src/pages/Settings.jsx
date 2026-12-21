@@ -1,28 +1,38 @@
+// Settings page: account details and sign out, or sign-up and log-in for guests.
+// React and navigation imports
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+
+// Icon imports
 import { FiLogOut, FiUser, FiLogIn, FiUserPlus } from "react-icons/fi";
+
+// Login and component imports
 import { useAuth } from "../context/AuthContext";
 import UpgradeAccountModal from "../components/models/UpgradeAccountModal";
 
-// Shown name: a saved username if there is one, otherwise the part of the email before "@".
+// ===== Helpers =====
+// Returns the saved username, else the part of the email before "@".
 function getUsername(user) {
   return user.user_metadata?.username || (user.email ? user.email.split("@")[0] : "");
 }
 
+// ===== Page =====
+// Shows different options to guests and to real accounts.
 export default function Settings() {
   const { user, isAnonymous, signOut } = useAuth();
   const navigate = useNavigate();
   const [showSignUp, setShowSignUp] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  // ===== Handlers =====
+  // Signs out and goes to the login page.
   const handleSignOut = async () => {
     setBusy(true);
     await signOut();
     navigate("/login", { replace: true });
   };
 
-  // A guest who logs in to an existing account leaves the guest session behind,
-  // and the guest's data goes with it. Make sure that's what they want.
+  // Warns that guest data will be lost, then signs out so the guest can log in.
   const handleGuestLogIn = async () => {
     const ok = window.confirm(
       "Logging in will end this guest session and the restaurants you made as a guest will be lost. " +

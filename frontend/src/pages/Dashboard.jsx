@@ -1,17 +1,24 @@
-// component imports
+// The Simulator page: pick settings, then take a pixel customer's order.
+// React imports
+import { useCallback, useEffect, useRef, useState } from "react";
+
+// Component imports
 import RestaurantSelector from "../components/ui/RestaurantSelector"
 import Introduction from "../components/ui/Introduction"
 import StartOrder from "../components/ui/StartOrder"
 import SpeedController from "../components/controllers/SpeedController";
 import GameModal from "../components/game/GameModal";
 import LevelSelector from "../components/controllers/LevelSelector";
-import { getLevel } from "../components/game/levels";
 
-// icon imports
-import { CiCircleQuestion } from "react-icons/ci";
-import { fetchCheckAnswer, fetchOrderText } from "../api/Restaurant";
-import { useCallback, useEffect, useRef, useState } from "react";
+// Game data imports
+import { getLevel } from "../components/game/levels";
 import { randomCustomer } from "../components/game/customers";
+
+// Icon imports
+import { CiCircleQuestion } from "react-icons/ci";
+
+// API, parsing and speech imports
+import { fetchCheckAnswer, fetchOrderText } from "../api/Restaurant";
 import { parseOrderText } from "../utils/parseOrderText";
 import useSpeech from "../hooks/useSpeech";
 
@@ -23,6 +30,8 @@ const HAPPY_LINE = "Thank you!";
 const ANGRY_LINE = "That's not what I want to order.";
 const LATE_LINE = "You are so late!";
 
+// ===== Page =====
+// Simulator page: game settings, and the state of the current round.
 export default function Dashboard() {
     const [restaurantId, setRestaurantId] = useState(0);
     const [text, setText] = useState("");
@@ -72,11 +81,14 @@ export default function Dashboard() {
         }
     }, [isSpeaking, secondsPerItem])
 
+    // ===== Timers =====
+    // Cancels the pending reaction and leave delays.
     const clearTimers = () => {
         timers.current.forEach(clearTimeout)
         timers.current = []
     }
 
+    // Returns a promise that resolves after ms; clearTimers can cancel it.
     const wait = (ms) => new Promise(resolve => timers.current.push(setTimeout(resolve, ms)))
 
     // Stop pending mood/leave timers if the page is left mid-game.
@@ -90,6 +102,8 @@ export default function Dashboard() {
         return () => clearTimeout(t)
     }, [deadline])
 
+    // ===== Settings handlers =====
+    // Speeds up the voice by 0.1, up to 1.2.
     const increaseSpeed = () => {
         if (newRate >= 1.2) {
             alert("1.2 is the maximum")
@@ -98,6 +112,7 @@ export default function Dashboard() {
         }
     }
 
+    // Slows the voice by 0.1, down to 0.7.
     const decreaseSpeed = () => {
         if (newRate <= 0.7) {
             alert("0.7 is the minimum")
@@ -106,10 +121,14 @@ export default function Dashboard() {
         }
     }
 
+    // ===== Speech =====
+    // Reads the order in this customer's voice at the chosen speed.
     const sayOrder = (orderText, who) => {
         speak(orderText, { pitch: who.pitch, rate: who.rate * newRate, sex: who.sex })
     }
 
+    // ===== Round handlers =====
+    // Fetches a new order, resets the round, picks a customer and starts them talking.
     const getOrder = async () => {
         if (restaurantId === 0) {
             alert("Please choose the restaurant")
@@ -148,11 +167,13 @@ export default function Dashboard() {
         sayOrder(res.text, who)
     };
 
+    // Says the current order again.
     const handleReplay = () => {
         if (!customer || !text) return
         sayOrder(text, customer)
     }
 
+    // Closes the game window and discards anything still pending.
     const handleCloseGame = useCallback(() => {
         round.current++
         cancel()
@@ -166,13 +187,13 @@ export default function Dashboard() {
         setHasLeft(false)
     }, [cancel])
 
+    // Makes the current customer say a short reaction.
     const sayLine = (line) => {
         if (customer) speak(line, { pitch: customer.pitch, rate: customer.rate, sex: customer.sex })
     }
 
-    // Serve one item. The customer says "Thank you!" if it matches something they
-    // ordered (and hasn't been served yet), otherwise complains. Each serve uses one try;
-    // tries = number of items ordered. When tries run out, show the summary.
+    // Checks one served item: the customer thanks or complains, and one try is used.
+    // Tries equal the number of items ordered; the summary shows when they run out.
     const handleServe = async () => {
         if (isBusy || hasLeft) return
         const [item] = parseOrderText(freeText)
@@ -224,7 +245,7 @@ export default function Dashboard() {
         await finishRound(nextServed, thisRound)
     }
 
-    // Time ran out on a timed level: the customer complains and leaves; unserved items count as missed.
+    // Time ran out: the customer complains and leaves, and unserved items count as missed.
     const handleTimeUp = async () => {
         if (isBusy || hasLeft) return
         const thisRound = round.current
@@ -239,7 +260,7 @@ export default function Dashboard() {
         await finishRound(served, thisRound)
     }
 
-    // Score everything served against the full order, then the customer walks off and the summary shows.
+    // Scores everything served against the full order, then shows the summary.
     const finishRound = async (servedItems, thisRound) => {
         let summary = { overallScore: 0, details: [] }
         if (servedItems.length > 0) {

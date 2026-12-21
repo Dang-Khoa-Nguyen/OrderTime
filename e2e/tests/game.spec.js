@@ -1,11 +1,17 @@
+// Browser tests for playing a round and viewing a menu.
+// Test framework imports
 const { test, expect } = require("@playwright/test");
+
+// Test helper imports
 const { setup, continueAsGuest, startOrder, serve } = require("./helpers");
 
+// ===== Setup =====
 test.beforeEach(async ({ page }) => {
   await setup(page);
   await continueAsGuest(page);
 });
 
+// ===== Tests: game and menu =====
 test("serving every item correctly gets thanks and a 100% result", async ({ page }) => {
   const order = await startOrder(page);
 

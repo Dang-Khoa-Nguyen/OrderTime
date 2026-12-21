@@ -1,5 +1,6 @@
-
-
+// "Delete table" button. Not used by any page at the moment.
+// ===== Components =====
+// Calls handleDelete when pressed.
 export default function DeleteRestaurant({handleDelete}) {
     return(
         <div 

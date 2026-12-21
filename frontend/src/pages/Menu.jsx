@@ -1,26 +1,35 @@
+// The Menu page: view, add, edit and delete a restaurant's items.
+// React imports
 import { useState, useEffect } from "react";
+
+// API and data imports
 import { fetchDeleteRestaurant, fetchRestaurantMenu, fetchAddItem, fetchDeleteItem, fetchEditItem } from "../api/Restaurant";
 import useRestaurant from "../hooks/useRestaurant"
+import { CATEGORY_LABELS, categoryBadgeStyle, isCategoryType } from "../constants/categoryType";
+
+// Component imports
 import MenuLoader from "../components/loader/MenuLoader";
-// import DeleteRestaurant from "../components/common/DeleteRestaurant";
 import AddItem from "../components/common/AddItem";
 import AddItemModel from "../components/models/AddItemModel";
 import EditItemModel from "../components/models/EditItemModel";
 import RestaurantController from "../components/controllers/RestaurantController";
-import { CATEGORY_LABELS, categoryBadgeStyle, isCategoryType } from "../constants/categoryType";
 
-// Import icons
+// Icon imports
 import { MdDelete } from "react-icons/md";
 import { MdModeEdit } from "react-icons/md";
 import { FaStore } from "react-icons/fa";
 
 
+// ===== Page =====
+// Menu page: choose a restaurant and manage its items.
 export default function Menu() {
   const [items, setItems] = useState([])
   const [restaurantId, setRestaurantId] = useState(0)
   const {restaurants, loading, error, reload} = useRestaurant();
   const [openCreate, setOpenCreate] = useState(false);
   const [editItem, setEditItem] = useState(null) 
+  // ===== Handlers =====
+  // Deletes the selected restaurant after the user confirms.
   const handleDelete = async () => {
     if (restaurantId === 0) {
       alert("Select a restaurant first.")
@@ -42,15 +51,16 @@ export default function Menu() {
     }
   }
 
+  // Adds an item, then reloads the list.
   const handleAdd = async (formData) => {
       const data = await fetchAddItem(formData);
       if (data.success) {
-        // re-fetch instead of reloading the whole page
         fetchRestaurantMenu(restaurantId).then(data => setItems(data))
         setOpenCreate(false);
     }
   }
   
+  // Deletes an item, then reloads the list.
   const handleDeleteItem = async (itemId) => {
     const data = await fetchDeleteItem(itemId)
     if (data.success) {
@@ -58,6 +68,7 @@ export default function Menu() {
     }
   }
   
+  // Saves an edited item, then reloads the list.
   const handleEdit = async (formData) => {
     const data = await fetchEditItem(formData)
     if (data.success) {
@@ -109,7 +120,6 @@ export default function Menu() {
             <RestaurantController handleDelete={handleDelete} onCreated={reload}/>
         </div>
 
-        {/* <DeleteRestaurant handleDelete={handleDelete}/>*/}
         <AddItem setOpenCreate={setOpenCreate}/>
 
          {openCreate && (
@@ -147,7 +157,6 @@ export default function Menu() {
                     {isCategoryType(item.category_type ?? "") ? CATEGORY_LABELS[item.category_type] : "None"}
                   </span>
                 </td>
-                {/*TODO: Do the Edit and Delete*/}
                 <td className="px-6 py-3 gap-3 flex">
                   <button 
                   className="text-blue-500 text-lg"

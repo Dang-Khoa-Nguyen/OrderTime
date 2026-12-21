@@ -1,16 +1,22 @@
+// Dialog for adding one menu item by hand.
+// React imports
 import { useState } from "react";
+
+// Hook and data imports
 import useRestaurant from "../../hooks/useRestaurant";
 import { CATEGORY_TYPES, CATEGORY_LABELS } from "../../constants/categoryType";
 
+// ===== Components =====
+// Form for the restaurant, name, price and category of a new item.
 export default function AddItemModel({ onClose, onSave, defaultRestaurantId = "" }) {
-    /*-------------- Variables ----------------*/
     const [uploading, setUploading] = useState(false);
     const [name, setName] = useState("");
     const [categoryType, setCategoryType] = useState("");
     const [restaurantId, setRestaurantId] = useState(String(defaultRestaurantId || ""));
     const [price, setPrice] = useState(0)
     const {restaurants, loading, error} = useRestaurant();
-    /*-------------- Handle Submit ----------------*/
+    // ===== Handlers =====
+    // Checks the fields and passes them to onSave as form data.
     const handleSubmit = (e) => {
         e.preventDefault();
         

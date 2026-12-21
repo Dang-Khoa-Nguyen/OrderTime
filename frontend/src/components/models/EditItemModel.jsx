@@ -1,11 +1,19 @@
+// Dialog for editing a menu item's name, price and category.
+// React imports
 import { useState } from "react";
+
+// Data imports
 import { CATEGORY_TYPES, CATEGORY_LABELS } from "../../constants/categoryType";
 
+// ===== Components =====
+// Form filled with the item's current values.
 export default function EditItemModel({ item, onClose, onSave }) {
     const [name, setName] = useState(item.name)
     const [price, setPrice] = useState(item.price)
     const [categoryType, setCategoryType] = useState(item.category_type ?? "")
 
+    // ===== Handlers =====
+    // Passes the edited values to onSave as form data.
     const handleSubmit = () => {
         if (!categoryType) {
             alert("Please select a category.");

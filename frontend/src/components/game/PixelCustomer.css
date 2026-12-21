@@ -1,6 +1,4 @@
-/* Placeholder "sprite" animations. Swap the .pixel-customer-sprite background
-   for a real sprite sheet (background-image + steps(N) on background-position)
-   when pixel art frames are available; the state classes below stay the same. */
+/* Customer animations: walk in, leave, happy hop and angry shake. */
 
 .pixel-customer-sprite {
   image-rendering: pixelated;

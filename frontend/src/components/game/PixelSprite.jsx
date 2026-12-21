@@ -1,9 +1,15 @@
+// Draws one customer on a canvas and animates it while idle or talking.
+// React imports
 import { useEffect, useMemo, useRef } from "react";
+
+// Sprite data imports
 import { IDLE_FRAMES, IDLE_SEQUENCE, TALK_FRAMES, buildFrame } from "./customers";
 
 const IDLE_MS = 240;
 const TALK_MS = 120;
 
+// ===== Components =====
+// Shows the customer's animation at the requested size.
 export default function PixelSprite({ customer, mode = "idle", size = 160 }) {
   const canvasRef = useRef(null);
   const frames = useMemo(
@@ -23,6 +29,7 @@ export default function PixelSprite({ customer, mode = "idle", size = 160 }) {
     let last = 0;
     let raf;
 
+    // Draws the current frame, scaled up without smoothing.
     const paint = () => {
       const src = talking
         ? frames.talking[tick % frames.talking.length]
@@ -32,6 +39,7 @@ export default function PixelSprite({ customer, mode = "idle", size = 160 }) {
       ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
     };
 
+    // Moves to the next frame once enough time has passed.
     const loop = (t) => {
       if (t - last >= (talking ? TALK_MS : IDLE_MS)) {
         last = t;

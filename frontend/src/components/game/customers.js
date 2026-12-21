@@ -1,18 +1,23 @@
-// Pixel customers drawn from code: each is a 32x32 grid built from parts.
+// The four pixel customers, drawn from code as 32x32 grids, and their animation frames.
 const N = 32;
 const OUTLINE = "#2b1d1a";
 const MOUTH_DARK = "#5b1f24";
 const TONGUE = "#e0707a";
 const TEETH = "#ffffff";
 
+// ===== Drawing helpers =====
+// Creates an empty 32x32 grid of pixel colours.
 const blank = () => Array.from({ length: N }, () => Array(N).fill(null));
 
+// Fills a rectangle of pixels, ignoring any that fall outside the grid.
 const rect = (g, x, y, w, h, c) => {
   for (let j = y; j < y + h; j++)
     for (let i = x; i < x + w; i++)
       if (j >= 0 && j < N && i >= 0 && i < N) g[j][i] = c;
 };
+// Colours a single pixel.
 const px = (g, x, y, c) => rect(g, x, y, 1, 1, c);
+// Draws the outline of a rectangle.
 const box = (g, x, y, w, h, c) => {
   rect(g, x, y, w, 1, c);
   rect(g, x, y + h - 1, w, 1, c);
@@ -20,12 +25,15 @@ const box = (g, x, y, w, h, c) => {
   rect(g, x + w - 1, y, 1, h, c);
 };
 
+// ===== Shared body parts =====
+// Draws the shoulders and torso in the given colour.
 const body = (g, c) => {
   rect(g, 5, 25, 22, 7, c);
   px(g, 5, 25, null);
   px(g, 26, 25, null);
 };
 
+// Draws the head, ears and neck using the skin colours.
 const head = (g, s) => {
   rect(g, 10, 7, 12, 15, s.skin);
   rect(g, 9, 9, 14, 11, s.skin);
@@ -38,6 +46,7 @@ const head = (g, s) => {
 };
 
 // eyesOpen: 1 | 0, mouth: 0 closed | 1 half | 2 open
+// Draws brows, eyes, nose, blush and mouth for one animation frame.
 const face = (g, s, eyesOpen, mouth) => {
   rect(g, 11, 11, 3, 1, s.brow);
   rect(g, 18, 11, 3, 1, s.brow);
@@ -70,10 +79,12 @@ const face = (g, s, eyesOpen, mouth) => {
   }
 };
 
+// ===== Characters =====
 export const CUSTOMERS = [
   {
     id: "arthur", name: "Arthur", role: "Old man", sex: "m", pitch: 0.7, rate: 0.85,
     palette: { skin: "#f2c7a5", shade: "#d49c78", brow: "#ececec", eye: "#2b1d1a", lip: "#8c4a3a" },
+    // Draws the old man for one frame.
     draw: (g, s, e, m) => {
       const hair = "#cfcfcf", glasses = "#5a3a1e", gold = "#e0b04a";
       body(g, "#8a5a3b");
@@ -100,6 +111,7 @@ export const CUSTOMERS = [
   {
     id: "sophie", name: "Sophie", role: "Young lady", sex: "f", pitch: 1.25, rate: 1.05,
     palette: { skin: "#ffd8bd", shade: "#e8ae8c", brow: "#3b2219", eye: "#2b1d1a", lip: "#c2475a", blush: "#f6a3a6" },
+    // Draws the young lady for one frame.
     draw: (g, s, e, m) => {
       const hair = "#3b2219", highlight = "#6a3b2a";
       rect(g, 8, 5, 16, 22, hair);
@@ -129,6 +141,7 @@ export const CUSTOMERS = [
   {
     id: "rose", name: "Rose", role: "Old lady", sex: "f", pitch: 1.15, rate: 0.85,
     palette: { skin: "#f3c9ab", shade: "#d8a081", brow: "#cfc8dc", eye: "#2b1d1a", lip: "#b9566a", blush: "#f2b0b3" },
+    // Draws the old lady for one frame.
     draw: (g, s, e, m) => {
       const hair = "#ece8f4", curl = "#c4bbd8", glasses = "#b56b6b";
       body(g, "#8f7ac8");
@@ -160,6 +173,7 @@ export const CUSTOMERS = [
   {
     id: "leo", name: "Leo", role: "Young man", sex: "m", pitch: 0.95, rate: 1.05,
     palette: { skin: "#c98d63", shade: "#a96f48", brow: "#1f1a17", eye: "#1f1a17", lip: "#7a3b2e" },
+    // Draws the young man for one frame.
     draw: (g, s, e, m) => {
       const hair = "#1f1a17", hood = "#23867a";
       body(g, "#2a9d8f");
@@ -186,6 +200,9 @@ export const IDLE_FRAMES = [[1, 0, 0], [1, 0, 1], [0, 0, 0]];
 export const IDLE_SEQUENCE = [0, 0, 1, 1, 0, 0, 1, 1, 0, 2];
 export const TALK_FRAMES = [[1, 0, 0], [1, 1, 0], [1, 2, 1], [1, 1, 0]];
 
+// ===== Frame building =====
+// Draws one frame of a customer onto a small canvas and adds a dark outline.
+// bob moves the whole figure down by that many pixels.
 export function buildFrame(customer, [eyesOpen, mouth, bob]) {
   const g = blank();
   customer.draw(g, customer.palette, eyesOpen, mouth);
@@ -210,4 +227,5 @@ export function buildFrame(customer, [eyesOpen, mouth, bob]) {
   return canvas;
 }
 
+// Picks one of the customers at random.
 export const randomCustomer = () => CUSTOMERS[Math.floor(Math.random() * CUSTOMERS.length)];

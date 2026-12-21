@@ -1,5 +1,9 @@
+// Dropdown for choosing which restaurant to practise with.
+// Hook imports
 import useRestaurant from "../../hooks/useRestaurant"
 
+// ===== Components =====
+// Loads the restaurants and reports the chosen id.
 export default function RestaurantSelector({setRestaurantId}) {
     const {restaurants, loading, error} = useRestaurant();
 
