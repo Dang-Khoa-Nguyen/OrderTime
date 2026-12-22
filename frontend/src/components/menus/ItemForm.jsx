@@ -8,7 +8,8 @@ import { CATEGORY_TYPES, CATEGORY_LABELS } from "../../constants/categoryType";
 
 // ===== Components =====
 // Fields for name, category and price. When `editing` is an item, the fields start with its values.
-export default function ItemForm({ editing, onSave, onCancelEdit, error }) {
+// While `saving` is true the buttons are disabled and say what is happening.
+export default function ItemForm({ editing, onSave, onCancelEdit, error, saving = false }) {
   const [name, setName] = useState("");
   const [category, setCategory] = useState("food");
   const [price, setPrice] = useState("");
@@ -23,6 +24,7 @@ export default function ItemForm({ editing, onSave, onCancelEdit, error }) {
   // Sends the values up and clears the form if the save worked.
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (saving) return;
     const saved = await onSave({ name: name.trim(), category_type: category, price });
     if (saved && !editing) {
       setName("");
@@ -51,11 +53,11 @@ export default function ItemForm({ editing, onSave, onCancelEdit, error }) {
           <label htmlFor="iprice" className="mb-1 block font-semibold">Price ($)</label>
           <input id="iprice" type="text" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} className={fieldClass} />
         </div>
-        <button type="submit" className="h-12 flex-none rounded-control bg-espresso px-5 font-heading font-bold text-white">
-          {editing ? "Save changes" : "Add item"}
+        <button type="submit" disabled={saving} className="h-12 flex-none rounded-control bg-espresso px-5 font-heading font-bold text-white disabled:opacity-60">
+          {saving ? (editing ? "Saving…" : "Adding…") : editing ? "Save changes" : "Add item"}
         </button>
         {editing && (
-          <button type="button" onClick={onCancelEdit} className="h-12 flex-none rounded-control border-2 border-mocha bg-[#FFFFFF] px-4 font-heading font-bold text-espresso">
+          <button type="button" onClick={onCancelEdit} disabled={saving} className="h-12 flex-none rounded-control border-2 border-mocha bg-[#FFFFFF] px-4 font-heading font-bold text-espresso">
             Cancel
           </button>
         )}

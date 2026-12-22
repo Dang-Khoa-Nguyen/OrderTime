@@ -25,13 +25,19 @@ import UpgradeAccountModal from "../components/models/UpgradeAccountModal";
 // Holds the selected restaurant, its items and the upload state, and passes them to the menu components.
 export default function Menus() {
   const { user, isAnonymous } = useAuth();
-  const { restaurants, reload } = useRestaurant();
+  const { restaurants, loading: restaurantsLoading, reload } = useRestaurant();
   const [selectedId, setSelectedId] = useState(0);
   const [items, setItems] = useState([]);
   const [editing, setEditing] = useState(null);
   const [pendingFile, setPendingFile] = useState(null);
   const [usage, setUsage] = useState(null);       // {remaining, limit} for signed-up users
   const [busy, setBusy] = useState(false);
+  const [addingRestaurant, setAddingRestaurant] = useState(null);   // name of the restaurant being created
+  const [deletingRestaurant, setDeletingRestaurant] = useState(false);
+  const [savingItem, setSavingItem] = useState(false);
+  const [pendingItemName, setPendingItemName] = useState(null);     // name of the item being added
+  const [deletingItemId, setDeletingItemId] = useState(null);
+  const [itemsLoading, setItemsLoading] = useState(false);
   const [showUpgrade, setShowUpgrade] = useState(false);
   const [listError, setListError] = useState(null);
   const [itemError, setItemError] = useState(null);
@@ -52,6 +58,8 @@ export default function Menus() {
       setItems((await fetchRestaurantMenu(id)) ?? []);
     } catch (e) {
       setItems([]);
+    } finally {
+      setItemsLoading(false);
     }
   };
 
@@ -66,6 +74,8 @@ export default function Menus() {
     setEditing(null);
     setItemError(null);
     setUploadError(null);
+    setItems([]);
+    setItemsLoading(!!selectedId);   // shows "Loading items…" until the new menu arrives
     loadItems(selectedId);
   }, [selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -80,6 +90,7 @@ export default function Menus() {
   // Creates a restaurant with this name and selects it. Returns true if it worked.
   const handleAddRestaurant = async (name) => {
     setListError(null);
+    setAddingRestaurant(name);
     try {
       const formData = new FormData();
       formData.append("restaurant_id", "0");
@@ -91,6 +102,8 @@ export default function Menus() {
     } catch (e) {
       setListError(e.message || "Could not create the restaurant.");
       return false;
+    } finally {
+      setAddingRestaurant(null);
     }
   };
 
@@ -98,6 +111,7 @@ export default function Menus() {
   const handleDeleteRestaurant = async () => {
     if (!current) return;
     if (!window.confirm(`Delete "${current.name}" and all its menu items?\n\nThis cannot be undone.`)) return;
+    setDeletingRestaurant(true);
     try {
       const data = await fetchDeleteRestaurant(current.id);
       if (!data.success) throw new Error("This restaurant can't be deleted.");
@@ -105,6 +119,8 @@ export default function Menus() {
       await reload();
     } catch (e) {
       setItemError(e.message);
+    } finally {
+      setDeletingRestaurant(false);
     }
   };
 
@@ -120,6 +136,8 @@ export default function Menus() {
       setItemError("Please enter a price, such as 5.50.");
       return false;
     }
+    setSavingItem(true);
+    if (!editing) setPendingItemName(values.name);
     try {
       const formData = new FormData();
       if (editing) formData.append("id", editing.id);
@@ -135,18 +153,24 @@ export default function Menus() {
     } catch (e) {
       setItemError(e.message);
       return false;
+    } finally {
+      setSavingItem(false);
+      setPendingItemName(null);
     }
   };
 
   // Deletes one item and reloads the table.
   const handleDeleteItem = async (item) => {
     setItemError(null);
+    setDeletingItemId(item.id);
     try {
       await fetchDeleteItem(item.id);
       if (editing?.id === item.id) setEditing(null);
       await loadItems();
     } catch (e) {
       setItemError(e.message);
+    } finally {
+      setDeletingItemId(null);
     }
   };
 
@@ -193,6 +217,8 @@ export default function Menus() {
         onPick={setSelectedId}
         onAdd={handleAddRestaurant}
         error={listError}
+        adding={addingRestaurant}
+        loading={restaurantsLoading}
       />
 
       <section aria-label="Menu items" className="box-border min-w-0 flex-[3_1_min(100%,560px)] self-start rounded-panel bg-[#FFFFFF] p-[clamp(18px,2.3vw,30px)]">
@@ -207,8 +233,16 @@ export default function Menus() {
               </Link>
             </div>
 
-            <ItemsTable items={items} canEdit={canEdit} onEdit={setEditing} onDelete={handleDeleteItem} />
-            {items.length === 0 && (
+            <ItemsTable
+              items={items}
+              canEdit={canEdit}
+              onEdit={setEditing}
+              onDelete={handleDeleteItem}
+              pendingName={pendingItemName}
+              deletingId={deletingItemId}
+              loading={itemsLoading}
+            />
+            {items.length === 0 && !itemsLoading && !pendingItemName && (
               <p className="my-[18px] text-cocoa">
                 Nothing on this menu yet.{canEdit && " Add the first item below or upload a photo of the menu."}
               </p>
@@ -216,7 +250,7 @@ export default function Menus() {
 
             {canEdit && (
               <div>
-                <ItemForm editing={editing} onSave={handleSaveItem} onCancelEdit={() => setEditing(null)} error={itemError} />
+                <ItemForm editing={editing} onSave={handleSaveItem} onCancelEdit={() => setEditing(null)} error={itemError} saving={savingItem} />
 
                 <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t-2 border-dashed border-mocha pt-5">
                   {isAnonymous ? (
@@ -254,8 +288,8 @@ export default function Menus() {
                 {uploadError && <p role="alert" className="mb-0 mt-2 font-semibold text-wrong">{uploadError}</p>}
 
                 <div className="mt-6 border-t border-line pt-4">
-                  <button type="button" onClick={handleDeleteRestaurant} className="h-11 rounded-control border-2 border-wrong bg-[#FFFFFF] px-4 font-heading font-bold text-wrong">
-                    Delete restaurant
+                  <button type="button" onClick={handleDeleteRestaurant} disabled={deletingRestaurant} className="h-11 rounded-control border-2 border-wrong bg-[#FFFFFF] px-4 font-heading font-bold text-wrong disabled:opacity-60">
+                    {deletingRestaurant ? "Deleting…" : "Delete restaurant"}
                   </button>
                 </div>
               </div>

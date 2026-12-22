@@ -106,3 +106,31 @@ test("items can be added, edited and deleted on your own menu", async ({ page })
   await page.getByRole("button", { name: "Delete Long black" }).click();
   await expect(page.getByRole("rowheader", { name: "Long black" })).toHaveCount(0);
 });
+
+test("slow saves show a loading state for restaurants and items", async ({ page }) => {
+  await continueAsGuest(page);
+  await page.getByRole("link", { name: "Menus" }).click();
+
+  // Make the server slow so the loading state can be seen.
+  await page.route("**/orders/0", async (route) => {
+    await new Promise((r) => setTimeout(r, 1200));
+    await route.continue();
+  });
+  await page.getByLabel("New restaurant").fill("Slow Diner");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Adding…" })).toBeDisabled();
+  await expect(page.getByText("Slow Diner (adding…)")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Slow Diner" })).toBeVisible();
+
+  await page.route("**/orders/add_item", async (route) => {
+    await new Promise((r) => setTimeout(r, 1200));
+    await route.continue();
+  });
+  await page.getByLabel("Item name").fill("Slow soup");
+  await page.getByLabel("Price ($)").fill("6");
+  await page.getByRole("button", { name: "Add item" }).click();
+  await expect(page.getByRole("button", { name: "Adding…" })).toBeDisabled();
+  await expect(page.getByRole("status").filter({ hasText: "Adding…" })).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: "Slow soup" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add item" })).toBeEnabled();
+});
