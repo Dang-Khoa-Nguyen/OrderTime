@@ -72,7 +72,7 @@ class SupabaseFunction():
         response = (
             SUPABASE_CLIENT_SERVICE
             .table("restaurants")
-            .select("id, name")
+            .select("id, name, user_id")
             .execute()
         )
 

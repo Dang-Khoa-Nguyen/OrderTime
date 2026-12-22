@@ -9,53 +9,63 @@ const { setup, continueAsGuest } = require("./helpers");
 test.beforeEach(async ({ page }) => setup(page));
 
 // ===== Helpers =====
-// Logs in as the fake real user and waits for the simulator.
+// Adds a restaurant with the "New restaurant" box and waits until it is open.
+async function createRestaurant(page, name) {
+  await page.getByLabel("New restaurant").fill(name);
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByRole("heading", { name })).toBeVisible();
+}
+
+// Logs in as the fake real user and waits for the Play page.
 async function signIn(page) {
-  await page.goto("/login");
-  await page.getByPlaceholder("you@example.com").fill("waiter@example.com");
-  await page.locator('input[type="password"]').fill("secret123");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await page.getByText("Simulation Panel").waitFor();
+  await page.goto("/welcome");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click(); // switch the form from sign-up to sign-in
+  await page.getByLabel("Email").fill("waiter@example.com");
+  await page.getByLabel("Password").fill("secret123");
+  await page.getByRole("button", { name: "Sign in", exact: true }).last().click();
+  await page.getByRole("button", { name: "Start order" }).waitFor();
 }
 
 // ===== Tests: safety =====
 test("a guest has no AI upload option", async ({ page }) => {
   await continueAsGuest(page);
-  await page.getByRole("link", { name: "Menu" }).click();
-  await page.getByRole("button", { name: "Create restaurant" }).click();
+  await page.getByRole("link", { name: "Menus" }).click();
+  await createRestaurant(page, "Guest Grill");
 
   await expect(page.getByText("AI menu upload is for signed-up users")).toBeVisible();
   await expect(page.locator('input[type="file"]')).toHaveCount(0);
 });
 
 test("uploading asks to confirm, and Cancel sends nothing", async ({ page }) => {
-  const uploads = [];
-  page.on("request", (r) => r.method() === "POST" && r.url().includes(":8100/orders/") && uploads.push(r.url()));
   await signIn(page);
-  await page.getByRole("link", { name: "Menu" }).click();
-  await page.getByRole("button", { name: "Create restaurant" }).click();
+  await page.getByRole("link", { name: "Menus" }).click();
+  await createRestaurant(page, "Upload Test");
   await expect(page.getByText("2 of 2 AI uploads left")).toBeVisible();
 
-  const form = page.locator("form");
-  await form.locator("select").selectOption("0");
-  await form.locator('input[type="text"]').fill("Upload Test");
-  await form.locator('input[type="file"]').setInputFiles({ name: "menu.png", mimeType: "image/png", buffer: Buffer.from("x") });
+  const uploads = [];
+  page.on("request", (r) => r.method() === "POST" && r.url().includes(":8100/orders/") && uploads.push(r.url()));
+  await page.locator('input[type="file"]').setInputFiles({ name: "menu.png", mimeType: "image/png", buffer: Buffer.from("x") });
 
-  let question = "";
-  page.once("dialog", (dialog) => {
-    question = dialog.message();
-    dialog.dismiss();
-  });
-  await form.getByRole("button", { name: "Save" }).click();
+  const dialog = page.getByRole("dialog", { name: "Use 1 of your 2 uploads?" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText("menu.png")).toBeVisible();
 
-  expect(question).toContain("This will use one");
+  // Tab stays inside the dialog.
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(dialog.locator(":focus")).toHaveCount(1);
+
+  // Escape closes it and nothing is sent.
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
   expect(uploads).toEqual([]);
 });
 
 test("deleting a restaurant asks to confirm, and Cancel keeps it", async ({ page }) => {
   await continueAsGuest(page);
-  await page.getByRole("link", { name: "Menu" }).click();
-  await page.locator("select").first().selectOption({ label: "Test Cafe" });
+  await page.getByRole("link", { name: "Menus" }).click();
+  await createRestaurant(page, "Doomed Diner");
 
   let question = "";
   page.once("dialog", (dialog) => {
@@ -64,6 +74,35 @@ test("deleting a restaurant asks to confirm, and Cancel keeps it", async ({ page
   });
   await page.getByRole("button", { name: "Delete restaurant" }).click();
 
-  expect(question).toContain('Delete "Test Cafe"');
-  await expect(page.getByRole("cell", { name: "chicken karaage" })).toBeVisible();
+  expect(question).toContain('Delete "Doomed Diner"');
+  await expect(page.getByRole("heading", { name: "Doomed Diner" })).toBeVisible();
+});
+
+test("demo menus are read only", async ({ page }) => {
+  await continueAsGuest(page);
+  await page.getByRole("link", { name: "Menus" }).click();
+  await page.getByRole("button", { name: "Test Cafe" }).click();
+  await expect(page.getByRole("cell", { name: "Food" }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Delete restaurant" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Edit / })).toHaveCount(0);
+  await expect(page.getByLabel("Item name")).toHaveCount(0);
+});
+
+test("items can be added, edited and deleted on your own menu", async ({ page }) => {
+  await continueAsGuest(page);
+  await page.getByRole("link", { name: "Menus" }).click();
+  await createRestaurant(page, "Item Shop");
+
+  await page.getByLabel("Item name").fill("Flat white");
+  await page.getByLabel("Price ($)").fill("5.00");
+  await page.getByRole("button", { name: "Add item" }).click();
+  await expect(page.getByRole("rowheader", { name: "Flat white" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Edit Flat white" }).click();
+  await page.getByLabel("Item name").fill("Long black");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("rowheader", { name: "Long black" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Delete Long black" }).click();
+  await expect(page.getByRole("rowheader", { name: "Long black" })).toHaveCount(0);
 });

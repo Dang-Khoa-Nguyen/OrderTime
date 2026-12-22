@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Menus</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; position: relative; background: #EADFD6; color: #241510; font-family: 'Source Sans 3', sans-serif; font-size: 18px; line-height: 1.45">
+
+<header style="background: #241510; color: #F3ECE6">
+<div style="max-width: 1280px; margin: 0 auto; box-sizing: border-box; padding: 10px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px">
+<a href="Main.dc.html" style="font-family: Inter, sans-serif; font-weight: 800; font-size: 22px; letter-spacing: -0.02em; color: #F3ECE6; text-decoration: none; margin-right: auto">OrderTime</a>
+<nav aria-label="Main" style="display: flex; gap: 4px">
+<a href="Main.dc.html" style="padding: 9px 14px; color: #F3ECE6; font-weight: 600; text-decoration: none">Play</a>
+<a href="Menus.dc.html" aria-current="page" style="padding: 9px 14px; color: #F5B642; font-weight: 700; text-decoration: none">Menus</a>
+</nav>
+<a href="Welcome.dc.html" style="padding: 9px 0; color: #F3ECE6; font-weight: 600; text-underline-offset: 4px">Sign out</a>
+</div>
+</header>
+
+<main style="max-width: 1280px; margin: 0 auto; box-sizing: border-box; padding: clamp(12px, 2.5vw, 32px); display: flex; flex-wrap: wrap; gap: 24px 40px">
+
+<aside aria-label="Restaurants" style="flex: 1 1 260px; min-width: 0">
+<h2 style="margin: 0 0 6px; font-family: Inter, sans-serif; font-weight: 700; font-size: 20px">Your restaurants</h2>
+<sc-for list="{{ mine }}" as="r" hint-placeholder-count="2">
+<button type="button" onClick="{{ r.pick }}" aria-pressed="{{ r.on }}" style="display: flex; justify-content: space-between; gap: 12px; width: 100%; min-height: 50px; align-items: center; padding: 8px 14px; border: 0; border-radius: 6px; text-align: left; cursor: pointer; font: 600 18px 'Source Sans 3', sans-serif; background: {{ r.bg }}; color: {{ r.ink }}"><span>{{ r.name }}</span><span style="font-weight: 400; white-space: nowrap">{{ r.count }}</span></button>
+</sc-for>
+<form onSubmit="{{ addRestaurant }}" style="margin: 10px 0 28px">
+<label for="rname" style="display: block; font-weight: 600; margin-bottom: 4px">New restaurant</label>
+<div style="display: flex; gap: 8px">
+<input id="rname" type="text" value="{{ rname }}" onChange="{{ typeR }}" style="flex: 1; min-width: 0; height: 48px; box-sizing: border-box; padding: 0 12px; border: 2px solid #6B4A3A; border-radius: 6px; font: 400 18px 'Source Sans 3', sans-serif; color: #241510; background: #FFFFFF">
+<button type="submit" style="height: 48px; padding: 0 16px; border: 0; border-radius: 6px; background: #241510; color: #FFFFFF; font: 700 16px Inter, sans-serif; cursor: pointer">Add</button>
+</div>
+</form>
+<h2 style="margin: 0 0 6px; font-family: Inter, sans-serif; font-weight: 700; font-size: 20px">Demo menus</h2>
+<sc-for list="{{ demos }}" as="r" hint-placeholder-count="3">
+<button type="button" onClick="{{ r.pick }}" aria-pressed="{{ r.on }}" style="display: flex; justify-content: space-between; gap: 12px; width: 100%; min-height: 50px; align-items: center; padding: 8px 14px; border: 0; border-radius: 6px; text-align: left; cursor: pointer; font: 600 18px 'Source Sans 3', sans-serif; background: {{ r.bg }}; color: {{ r.ink }}"><span>{{ r.name }}</span><span style="font-weight: 400; white-space: nowrap">{{ r.count }}</span></button>
+</sc-for>
+<p style="margin: 8px 14px 0; color: #5C3F31; font-size: 17px">Everyone shares these, so they can't be edited.</p>
+</aside>
+
+<section aria-label="Menu items" style="flex: 3 1 min(100%, 560px); min-width: 0; box-sizing: border-box; background: #FFFFFF; border-radius: 10px; padding: clamp(18px, 2.3vw, 30px)">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px">
+<h1 style="margin: 0; font-family: Inter, sans-serif; font-weight: 800; font-size: clamp(28px, 3vw, 38px); line-height: 1.1; letter-spacing: -0.025em">{{ title }}</h1>
+<a href="Main.dc.html" style="display: inline-flex; align-items: center; height: 50px; padding: 0 22px; border-radius: 6px; background: #F5B642; color: #241510; font: 700 18px Inter, sans-serif; text-decoration: none">Play this menu</a>
+</div>
+
+<div style="overflow-x: auto">
+<table class="items" style="width: 100%; min-width: 480px; border-collapse: separate; border-spacing: 0; overflow: clip; text-align: left">
+<thead><tr>
+<th scope="col" style="width: 42%; padding: 8px 8px 8px 0; border-bottom: 2px solid #241510; font-weight: 700">Item</th>
+<th scope="col" style="width: 24%; padding: 8px; border-bottom: 2px solid #241510; font-weight: 700">Category</th>
+<th scope="col" style="width: 14%; padding: 8px; border-bottom: 2px solid #241510; font-weight: 700; text-align: right">Price</th>
+<th scope="col" style="width: 20%; padding: 8px 0 8px 8px; border-bottom: 2px solid #241510; font-weight: 700; text-align: right">Actions</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{ items }}" as="i" hint-placeholder-count="5">
+<tr>
+<th scope="row" style="padding: 6px 8px 6px 0; border-bottom: 1px solid #D9C8BB; font-weight: 600">{{ i.name }}</th>
+<td style="padding: 6px 8px; border-bottom: 1px solid #D9C8BB">{{ i.cat }}</td>
+<td style="padding: 6px 8px; border-bottom: 1px solid #D9C8BB; text-align: right; font-variant-numeric: tabular-nums">{{ i.price }}</td>
+<td style="padding: 6px 0 6px 8px; border-bottom: 1px solid #D9C8BB; text-align: right; height: 44px"><sc-if value="{{ canEdit }}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex">
+<button type="button" onClick="{{ i.edit }}" aria-label="{{ i.editLabel }}" style="width: 44px; height: 44px; border: 0; background: none; color: #6B4A3A; cursor: pointer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"></path></svg></button>
+<button type="button" onClick="{{ i.remove }}" aria-label="{{ i.removeLabel }}" style="width: 44px; height: 44px; border: 0; background: none; color: #A32018; cursor: pointer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"></path></svg></button>
+</span></sc-if></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><p style="margin: 18px 0; color: #5C3F31">Nothing on this menu yet. Add the first item below or upload a photo of the menu.</p></sc-if>
+
+<sc-if value="{{ canEdit }}" hint-placeholder-val="{{ true }}">
+<div>
+<form onSubmit="{{ addItem }}" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-top: 22px">
+<div style="flex: 3 1 180px; min-width: 0"><label for="iname" style="display: block; font-weight: 600; margin-bottom: 4px">Item name</label><input id="iname" type="text" value="{{ iname }}" onChange="{{ typeName }}" style="width: 100%; height: 48px; box-sizing: border-box; padding: 0 12px; border: 2px solid #6B4A3A; border-radius: 6px; font: 400 18px 'Source Sans 3', sans-serif; color: #241510; background: #FFFFFF"></div>
+<div style="flex: 1 1 120px; min-width: 0"><label for="icat" style="display: block; font-weight: 600; margin-bottom: 4px">Category</label><select id="icat" value="{{ icat }}" onChange="{{ typeCat }}" style="width: 100%; height: 48px; box-sizing: border-box; padding: 0 8px; border: 2px solid #6B4A3A; border-radius: 6px; font: 400 18px 'Source Sans 3', sans-serif; color: #241510; background: #FFFFFF"><option>Food</option><option>Drink</option><option>Dessert</option></select></div>
+<div style="flex: 1 1 90px; min-width: 0"><label for="iprice" style="display: block; font-weight: 600; margin-bottom: 4px">Price ($)</label><input id="iprice" type="text" inputmode="decimal" value="{{ iprice }}" onChange="{{ typePrice }}" style="width: 100%; height: 48px; box-sizing: border-box; padding: 0 12px; border: 2px solid #6B4A3A; border-radius: 6px; font: 400 18px 'Source Sans 3', sans-serif; color: #241510; background: #FFFFFF"></div>
+<button type="submit" style="flex: 0 0 auto; height: 48px; padding: 0 20px; border: 0; border-radius: 6px; background: #241510; color: #FFFFFF; font: 700 16px Inter, sans-serif; cursor: pointer">{{ saveLabel }}</button>
+</form>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 24px; padding-top: 20px; border-top: 2px dashed #6B4A3A">
+<div><strong style="font-weight: 700">Have a photo of the menu?</strong><br>AI reads it and fills in the items. {{ leftText }}</div>
+<button type="button" onClick="{{ open }}" style="height: 50px; padding: 0 20px; border: 2px solid #6B4A3A; border-radius: 6px; background: #FFFFFF; color: #241510; font: 700 17px Inter, sans-serif; cursor: pointer">Upload menu photo</button>
+</div>
+</div>
+</sc-if>
+</section>
+</main>
+
+<sc-if value="{{ dialog }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(36, 21, 16, 0.72); display: flex; align-items: center; justify-content: center; padding: 16px">
+<div role="dialog" aria-modal="true" aria-labelledby="dt" style="width: 100%; max-width: 480px; box-sizing: border-box; background: #FFFFFF; border-radius: 10px; padding: 30px">
+<h2 id="dt" style="margin: 0; font-family: Inter, sans-serif; font-weight: 800; font-size: 28px; line-height: 1.15; letter-spacing: -0.02em">Use 1 of your 2 uploads?</h2>
+<p style="margin: 12px 0 0">Google Gemini will read this photo and add the items to {{ title }}. You can fix any mistakes afterwards.</p>
+<div style="display: flex; align-items: center; gap: 14px; margin: 18px 0 24px; padding: 12px 0; border-top: 1px solid #D9C8BB; border-bottom: 1px solid #D9C8BB">
+<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#6B4A3A" stroke-width="2" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"></path></svg>
+<span style="font-weight: 600">menu-photo.jpg</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<button type="button" onClick="{{ upload }}" style="flex: 1 1 170px; height: 54px; border: 0; border-radius: 6px; background: #F5B642; color: #241510; font: 700 18px Inter, sans-serif; cursor: pointer">Use 1 upload</button>
+<button type="button" onClick="{{ close }}" style="flex: 1 1 130px; height: 54px; border: 2px solid #6B4A3A; border-radius: 6px; background: #FFFFFF; color: #241510; font: 700 18px Inter, sans-serif; cursor: pointer">Cancel</button>
+</div>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dialog":{"editor":"boolean","default":false},"$preview":{"width":1280,"height":820}}'>
+const it = (name, cat, price) => ({ name, cat, price });
+const START = [
+  { name: 'My café', demo: false, items: [it('Flat white', 'Drink', '5.00'), it('Iced matcha', 'Drink', '6.50'), it('Egg and bacon roll', 'Food', '11.00'), it('Avocado toast', 'Food', '14.50'), it('Carrot cake', 'Dessert', '7.00')] },
+  { name: 'Trial shift', demo: false, items: [] },
+  { name: 'Corner Café', demo: true, items: [it('Flat white', 'Drink', '5.00'), it('Iced latte', 'Drink', '6.00'), it('Hot chocolate', 'Drink', '5.50'), it('Orange juice', 'Drink', '6.00'), it('Cheese toastie', 'Food', '9.00'), it('Banana bread', 'Dessert', '6.50'), it('Blueberry muffin', 'Dessert', '5.50')] },
+  { name: 'Burger Bar', demo: true, items: [it('Burger', 'Food', '12.00'), it('Cheeseburger', 'Food', '13.50'), it('Large fries', 'Food', '7.00'), it('Onion rings', 'Food', '7.50'), it('Chicken wrap', 'Food', '12.50'), it('Lemonade', 'Drink', '4.50'), it('Milkshake', 'Dessert', '8.00')] },
+  { name: 'Noodle House', demo: true, items: [it('Beef pho', 'Food', '16.00'), it('Spring roll', 'Food', '3.50'), it('Chicken noodles', 'Food', '15.00'), it('Fried rice', 'Food', '14.00'), it('Prawn dumpling', 'Food', '4.00'), it('Tofu salad', 'Food', '13.00'), it('Iced tea', 'Drink', '4.50')] }
+];
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { list: START, at: 0, dialog: !!props.dialog, left: 2, rname: '', iname: '', icat: 'Food', iprice: '', editing: -1 };
+  }
+  setItems(fn) {
+    this.setState({ list: this.state.list.map((r, i) => (i === this.state.at ? { ...r, items: fn(r.items) } : r)) });
+  }
+  renderVals() {
+    const s = this.state, cur = s.list[s.at];
+    const rows = s.list.map((r, i) => ({ name: r.name, demo: r.demo, on: i === s.at, count: r.items.length + (r.items.length === 1 ? ' item' : ' items'), bg: i === s.at ? '#241510' : 'transparent', ink: i === s.at ? '#FFFFFF' : '#241510', pick: () => this.setState({ at: i, editing: -1, iname: '', iprice: '' }) }));
+    return {
+      mine: rows.filter((r) => !r.demo), demos: rows.filter((r) => r.demo),
+      title: cur.name, canEdit: !cur.demo, empty: !cur.items.length,
+      items: cur.items.map((i, n) => ({
+        name: i.name, cat: i.cat, price: '$' + i.price, editLabel: 'Edit ' + i.name, removeLabel: 'Delete ' + i.name,
+        edit: () => this.setState({ editing: n, iname: i.name, icat: i.cat, iprice: i.price }),
+        remove: () => { this.setItems((x) => x.filter((_, k) => k !== n)); this.setState({ editing: -1 }); }
+      })),
+      rname: s.rname, typeR: (e) => this.setState({ rname: e.target.value }),
+      addRestaurant: (e) => {
+        e.preventDefault();
+        const name = s.rname.trim(); if (!name) return;
+        const list = s.list.concat({ name, demo: false, items: [] });
+        this.setState({ list, at: list.length - 1, rname: '', editing: -1 });
+      },
+      iname: s.iname, icat: s.icat, iprice: s.iprice, saveLabel: s.editing >= 0 ? 'Save item' : 'Add item',
+      typeName: (e) => this.setState({ iname: e.target.value }), typeCat: (e) => this.setState({ icat: e.target.value }), typePrice: (e) => this.setState({ iprice: e.target.value }),
+      addItem: (e) => {
+        e.preventDefault();
+        const name = s.iname.trim(); if (!name) return;
+        const row = it(name, s.icat, (parseFloat(s.iprice) || 0).toFixed(2));
+        this.setItems((x) => (s.editing >= 0 ? x.map((o, k) => (k === s.editing ? row : o)) : x.concat(row)));
+        this.setState({ iname: '', iprice: '', editing: -1 });
+      },
+      leftText: s.left === 0 ? 'You have used both uploads.' : 'You have ' + s.left + ' of 2 uploads left.',
+      dialog: s.dialog, open: () => s.left > 0 && this.setState({ dialog: true }), close: () => this.setState({ dialog: false }),
+      upload: () => { this.setItems((x) => x.concat(it('Pumpkin soup', 'Food', '12.00'), it('Sparkling water', 'Drink', '4.00'))); this.setState({ dialog: false, left: s.left - 1 }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

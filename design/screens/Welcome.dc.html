@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Welcome and sign in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; background: #3B251C; color: #F3ECE6; font-family: 'Source Sans 3', sans-serif; font-size: 18px; line-height: 1.45; display: flex; flex-wrap: wrap">
+
+<section style="flex: 1.35 1 min(100%, 480px); min-width: 0; display: flex; flex-direction: column; overflow: hidden">
+<div style="padding: clamp(20px, 3.6vw, 48px); padding-bottom: 32px; flex: 1">
+<span style="font-family: Inter, sans-serif; font-weight: 800; font-size: 22px; letter-spacing: -0.02em">OrderTime</span>
+<h1 style="margin: clamp(28px, 5vw, 64px) 0 0; font-family: Inter, sans-serif; font-weight: 800; font-size: clamp(36px, 5vw, 64px); line-height: 1.02; letter-spacing: -0.035em; text-wrap: balance">Practise taking orders before your first shift</h1>
+<p style="margin: 18px 0 0; font-size: clamp(18px, 1.8vw, 22px); max-width: 30em">A customer walks up and says their order out loud. You type what you heard, one item at a time.</p>
+</div>
+<div aria-hidden="true" style="display: flex; justify-content: center; align-items: flex-end; gap: 2%; padding: 0 clamp(12px, 3vw, 40px)">
+<div style="flex: 1 1 0; min-width: 0; max-width: 170px"><dc-import name="Customer" who="Arthur" hint-size="100%,210px"></dc-import></div>
+<div style="flex: 1 1 0; min-width: 0; max-width: 170px"><dc-import name="Customer" who="Sophie" talking="{{ true }}" hint-size="100%,210px"></dc-import></div>
+<div style="flex: 1 1 0; min-width: 0; max-width: 170px"><dc-import name="Customer" who="Rose" hint-size="100%,210px"></dc-import></div>
+<div style="flex: 1 1 0; min-width: 0; max-width: 170px"><dc-import name="Customer" who="Leo" hint-size="100%,210px"></dc-import></div>
+</div>
+<div style="background: #9A6443; border-top: 10px solid #C48A5F; padding: 16px 20px; text-align: center; color: #FFFFFF; font-weight: 600; font-size: 19px">Arthur, Sophie, Rose and Leo each have their own voice</div>
+</section>
+
+<section aria-label="Get started" style="flex: 1 1 min(100%, 400px); min-width: 0; box-sizing: border-box; background: #FFFFFF; color: #241510; padding: clamp(24px, 4vw, 56px); display: flex; flex-direction: column; justify-content: center">
+<div style="width: 100%; max-width: 420px; margin: 0 auto">
+<h2 style="margin: 0; font-family: Inter, sans-serif; font-weight: 800; font-size: 32px; letter-spacing: -0.02em; line-height: 1.15">Start now</h2>
+<p style="margin: 8px 0 18px; color: #5C3F31">No sign-up needed. You can make an account later and keep everything.</p>
+<a href="Main.dc.html" style="display: flex; align-items: center; justify-content: center; height: 60px; border-radius: 6px; background: #F5B642; color: #241510; font: 700 20px Inter, sans-serif; text-decoration: none">Continue as a guest</a>
+
+<div style="margin-top: 32px; padding-top: 28px; border-top: 1px solid #D9C8BB">
+<h2 style="margin: 0 0 16px; font-family: Inter, sans-serif; font-weight: 700; font-size: 22px; letter-spacing: -0.01em">{{ formTitle }}</h2>
+<form onSubmit="{{ submit }}" style="display: flex; flex-direction: column; gap: 14px">
+<div><label for="email" style="display: block; font-weight: 600; margin-bottom: 4px">Email</label>
+<input id="email" type="email" autocomplete="email" style="width: 100%; height: 50px; box-sizing: border-box; padding: 0 12px; border: 2px solid #6B4A3A; border-radius: 6px; font: 400 18px 'Source Sans 3', sans-serif; color: #241510; background: #FFFFFF"></div>
+<div><label for="pw" style="display: block; font-weight: 600; margin-bottom: 4px">Password</label>
+<input id="pw" type="password" style="width: 100%; height: 50px; box-sizing: border-box; padding: 0 12px; border: 2px solid #6B4A3A; border-radius: 6px; font: 400 18px 'Source Sans 3', sans-serif; color: #241510; background: #FFFFFF"></div>
+<button type="submit" style="height: 54px; margin-top: 4px; border: 0; border-radius: 6px; background: #241510; color: #FFFFFF; font: 700 18px Inter, sans-serif; cursor: pointer">{{ formTitle }}</button>
+</form>
+<p style="margin: 14px 0 0">{{ swapText }} <button type="button" onClick="{{ swap }}" style="border: 0; background: none; padding: 10px 4px; color: #8A4B22; font: 700 18px 'Source Sans 3', sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">{{ swapAction }}</button></p>
+<p style="margin: 8px 0 0; color: #5C3F31; font-size: 17px">Your restaurants are private to you. An account also lets you upload 2 menu photos.</p>
+</div>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { signup: true }; }
+  renderVals() {
+    const up = this.state.signup;
+    return {
+      formTitle: up ? 'Create an account' : 'Sign in',
+      swapText: up ? 'Already have an account?' : 'New to OrderTime?',
+      swapAction: up ? 'Sign in' : 'Create an account',
+      swap: () => this.setState({ signup: !up }),
+      submit: (e) => e.preventDefault()
+    };
+  }
+}
+</script>
+</body>
+</html>

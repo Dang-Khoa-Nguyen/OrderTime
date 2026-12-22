@@ -7,9 +7,12 @@ const FAKE_MS_PER_CHAR = 65;
 const FEMALE = /female|zira|samantha|victoria|karen|susan|hazel|libby|aria|jenny|sonia|moira|tessa|fiona|emma|ava/i;
 const MALE = /\bmale|david|daniel|alex|fred|george|guy|ryan|mark|tom|oliver|brian|eric/i;
 
-const synth = typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
-
 // ===== Helpers =====
+// Returns the browser's speech engine, or null if the browser has none.
+// It is looked up when needed, not when this file loads, so tests can supply a fake one.
+const getSynth = () =>
+  typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
+
 // Picks an English voice whose name suggests the given sex, else any English voice.
 function pickVoice(voices, sex) {
   const english = voices.filter((v) => /^en/i.test(v.lang));
@@ -20,10 +23,12 @@ function pickVoice(voices, sex) {
 }
 
 // ===== Hooks =====
-// Returns speak, cancel, isSpeaking and a notice for when the voice cannot be used.
+// Returns speak, cancel and isSpeaking. When the voice cannot be used it also sets `silent`
+// (the customer still "talks" for a while, and the caller should show the words as text) and a notice.
 export default function useSpeech() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [notice, setNotice] = useState(null);
+  const [silent, setSilent] = useState(false);
   const voicesRef = useRef([]);
   const tokenRef = useRef(0);
   const timersRef = useRef([]);
@@ -35,6 +40,7 @@ export default function useSpeech() {
   };
 
   useEffect(() => {
+    const synth = getSynth();
     if (!synth) return;
     // Stores the voices, which some browsers only provide after a delay.
     const load = () => { voicesRef.current = synth.getVoices(); };
@@ -52,7 +58,7 @@ export default function useSpeech() {
   const cancel = useCallback(() => {
     tokenRef.current++;
     clearTimers();
-    if (synth) synth.cancel();
+    getSynth()?.cancel();
     setIsSpeaking(false);
   }, []);
 
@@ -70,10 +76,13 @@ export default function useSpeech() {
   const speak = useCallback((text, { pitch = 1, rate = 1, sex } = {}) => {
     cancel();
     setNotice(null);
+    setSilent(false);
     const token = tokenRef.current;
+    const synth = getSynth();
 
     if (!synth) {
-      setNotice("Your browser has no built-in voice. Press Show order to read the order.");
+      setSilent(true);
+      setNotice("Your browser has no built-in voice, so the order is written in the speech bubble.");
       fakeTalk(token, text, rate);
       return;
     }
@@ -105,10 +114,11 @@ export default function useSpeech() {
       if (token !== tokenRef.current || started) return;
       const fallbackToken = ++tokenRef.current;
       synth.cancel();
-      setNotice("The voice didn't start. Press Replay to hear the order.");
+      setSilent(true);
+      setNotice("The voice didn't start, so the order is written in the speech bubble.");
       fakeTalk(fallbackToken, text, rate);
     }, START_TIMEOUT_MS));
   }, [cancel, fakeTalk]);
 
-  return { speak, cancel, isSpeaking, notice };
+  return { speak, cancel, isSpeaking, notice, silent };
 }

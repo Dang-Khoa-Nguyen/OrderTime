@@ -67,17 +67,17 @@ async function setup(page) {
 }
 
 // ===== Player actions =====
-// Logs in as a guest and waits for the simulator.
+// Logs in as a guest and waits for the Play page.
 async function continueAsGuest(page) {
-  await page.goto("/login");
-  await page.getByRole("button", { name: "Continue as Guest" }).click();
-  await page.getByText("Simulation Panel").waitFor();
+  await page.goto("/welcome");
+  await page.getByRole("button", { name: "Continue as a guest" }).click();
+  await page.getByRole("button", { name: "Start order" }).waitFor();
 }
 
 // Picks the test restaurant, starts an order and returns what the customer ordered.
 async function startOrder(page, level = "Level 1") {
   await page.getByRole("radio", { name: new RegExp(level) }).click();
-  await page.locator("select").selectOption({ label: "Test Cafe" });
+  await page.getByLabel("Restaurant menu").selectOption({ label: "Test Cafe" });
   const response = page.waitForResponse((r) => /\/orders\/\d+\?/.test(r.url()) && r.request().method() === "GET");
   await page.getByRole("button", { name: "Start order" }).click();
   return (await (await response).json()).answers;
@@ -85,7 +85,7 @@ async function startOrder(page, level = "Level 1") {
 
 // Types one item and presses Enter.
 async function serve(page, text) {
-  const input = page.getByPlaceholder(/Type one item/);
+  const input = page.getByLabel("Type one item");
   await input.fill(text);
   await input.press("Enter");
 }

@@ -1,12 +1,9 @@
 // Root component: sets up login state, page routes and the navigation bar.
-// Style imports
-import './App.css';
 
 // Page imports
-import Dashboard from './pages/Dashboard';
-import Menu from './pages/Menu';
-import Login from './pages/Login';
-import Settings from './pages/Settings';
+import Play from './pages/Play';
+import Menus from './pages/Menus';
+import Welcome from './pages/Welcome';
 
 // Layout and login imports
 import NavBar from "./components/layout/NavBar"
@@ -21,15 +18,15 @@ import {
 } from "react-router-dom";
 
 // ===== Route guards =====
-// Shows the page only to logged-in users; others are sent to /login.
+// Shows the page only to logged-in users; others are sent to /welcome.
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
 
   if (loading) {
-    return <div className="text-white text-center mt-10">Loading...</div>;
+    return <div className="mt-10 text-center">Loading...</div>;
   }
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/welcome" replace />;
   }
   return children;
 }
@@ -40,34 +37,30 @@ function App() {
   return (
     <AuthProvider>
       <Router>
-        <div className='min-h-screen w-full font-mono bg-gray-800 overflow-hidden'>
+        <div className='min-h-screen w-full font-sans bg-latte text-espresso'>
           <NavBar/>
           <Routes>
-            <Route path="/login" element={<Login/>} />
+            <Route path="/welcome" element={<Welcome/>} />
+
+            {/* Old addresses still work */}
+            <Route path="/login" element={<Navigate to="/welcome" replace />} />
+            <Route path="/menu" element={<Navigate to="/menus" replace />} />
+            <Route path="/settings" element={<Navigate to="/" replace />} />
 
             <Route
               path="/"
               element={
                 <ProtectedRoute>
-                  <Dashboard/>
+                  <Play/>
                 </ProtectedRoute>
               }
             />
 
             <Route
-              path="/menu"
+              path="/menus"
               element={
                 <ProtectedRoute>
-                  <Menu/>
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/settings"
-              element={
-                <ProtectedRoute>
-                  <Settings/>
+                  <Menus/>
                 </ProtectedRoute>
               }
             />

@@ -14,16 +14,3 @@ export const CATEGORY_LABELS: Record<CategoryType, string> = {
   drink: "Drink",
   dessert: "Dessert",
 };
-
-export const CATEGORY_BADGE_STYLES: Record<CategoryType, string> = {
-  food: "bg-blue-900 text-blue-300",
-  drink: "bg-green-900 text-green-300",
-  dessert: "bg-pink-900 text-pink-300",
-};
-
-const DEFAULT_BADGE_STYLE = "bg-gray-700 text-gray-300";
-
-// Returns the badge colours for a category, or grey for an unknown one.
-export function categoryBadgeStyle(value: string): string {
-  return isCategoryType(value) ? CATEGORY_BADGE_STYLES[value] : DEFAULT_BADGE_STYLE;
-}

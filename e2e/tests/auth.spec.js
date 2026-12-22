@@ -1,4 +1,5 @@
-// Browser tests for login redirects and the Settings page.
+// Browser tests for login redirects and the account link in the header.
+
 // Test framework imports
 const { test, expect } = require("@playwright/test");
 
@@ -8,29 +9,46 @@ const { setup, continueAsGuest } = require("./helpers");
 // ===== Setup =====
 test.beforeEach(async ({ page }) => setup(page));
 
-// ===== Tests: login and settings =====
-test("a visitor who is not logged in is sent to the login page", async ({ page }) => {
-  await page.goto("/settings");
-  await expect(page).toHaveURL(/\/login$/);
+// ===== Tests: login and account link =====
+test("a visitor who is not logged in is sent to the welcome page", async ({ page }) => {
+  await page.goto("/menus");
+  await expect(page).toHaveURL(/\/welcome$/);
+  await expect(page.getByRole("heading", { name: "Practise taking orders before your first shift" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Menus" })).toHaveCount(0); // no header here
 });
 
-test("a guest only gets Sign up and Log in on the settings page", async ({ page }) => {
+test("old addresses still work", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page).toHaveURL(/\/welcome$/);
   await continueAsGuest(page);
-  await page.getByRole("link", { name: "Settings" }).click();
+  await page.goto("/menu");
+  await expect(page).toHaveURL(/\/menus$/);
+  await page.goto("/settings");
+  await expect(page).toHaveURL(/\/$/);
+});
 
-  await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();
+test("a guest sees a save-my-progress link, not Sign out", async ({ page }) => {
+  await continueAsGuest(page);
+
+  await expect(page.getByRole("button", { name: "Guest: save my progress" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
 });
 
-test("a real user sees their username and can sign out", async ({ page }) => {
-  await page.goto("/login");
-  await page.getByPlaceholder("you@example.com").fill("waiter@example.com");
-  await page.locator('input[type="password"]').fill("secret123");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await page.getByRole("link", { name: "Settings" }).click();
+test("the save-my-progress link opens the account form", async ({ page }) => {
+  await continueAsGuest(page);
+  await page.getByRole("button", { name: "Guest: save my progress" }).click();
 
-  await expect(page.getByText("waiter", { exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Create account" })).toBeVisible();
+});
+
+test("a real user can sign out from the header", async ({ page }) => {
+  await page.goto("/welcome");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click(); // switch the form from sign-up to sign-in
+  await page.getByLabel("Email").fill("waiter@example.com");
+  await page.getByLabel("Password").fill("secret123");
+  await page.getByRole("button", { name: "Sign in", exact: true }).last().click();
+  await expect(page.getByRole("button", { name: "Guest: save my progress" })).toHaveCount(0);
+
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/welcome$/);
 });

@@ -93,11 +93,11 @@ def test_invalid_token_is_rejected(anonymous_client, monkeypatch):
 
 # ===== Restaurants =====
 
-# The list contains the restaurants in the database.
+# The list contains the restaurants in the database, with their owner so the page can tell demos from your own.
 def test_get_restaurants_returns_the_users_restaurants(client):
     response = client.get("/orders/get_restaurants")
 
-    assert response.json() == [{"id": RESTAURANT_ID, "name": "Test Cafe"}]
+    assert response.json() == [{"id": RESTAURANT_ID, "name": "Test Cafe", "user_id": None}]
 
 
 # A new restaurant is stored with the current user as owner.

@@ -1,4 +1,15 @@
-/* Loads Tailwind's base, component and utility styles. */
+/* Loads Tailwind's styles and sets the base text: Source Sans 3 at 18px, with Inter for headings and buttons. */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  body {
+    font-family: "Source Sans 3", system-ui, sans-serif;
+    font-size: 18px;
+  }
+
+  h1, h2, h3, h4, button {
+    font-family: Inter, system-ui, sans-serif;
+  }
+}

@@ -1,43 +1,66 @@
-// Top navigation bar; the page links appear only when logged in.
-// Icon imports
-import { BiSolidFoodMenu } from "react-icons/bi";
-import { IoLogoGameControllerB } from "react-icons/io";
-import { FiSettings } from "react-icons/fi";
+// Top navigation bar: app name, page links and the account link (guest sign-up or sign out).
+
+// React imports
+import { useState } from "react";
 
 // Navigation imports
-import { Link } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 
-// Login imports
+// Login and component imports
 import { useAuth } from "../../context/AuthContext";
+import UpgradeAccountModal from "../models/UpgradeAccountModal";
 
 // ===== Components =====
-// Shows the app name and links to Simulator, Menu and Settings.
+// Shows the app name, the Play and Menus links, and for guests a link that opens the sign-up form.
 export default function NavBar() {
-    const { user } = useAuth();
+    const { user, isAnonymous, signOut } = useAuth();
+    const navigate = useNavigate();
+    const { pathname } = useLocation();
+    const [showUpgrade, setShowUpgrade] = useState(false);
 
-    const linkStyle =
-        "flex items-center gap-2 px-2 text-lg text-gray-300 mx-5 hover:text-blue-300 transition-full duration-500 hover:-translate-y-1";
+    // ===== Handlers =====
+    // Signs out and goes to the Welcome page.
+    const handleSignOut = async () => {
+        await signOut();
+        navigate("/welcome", { replace: true });
+    };
 
-    return(
-    <div className="flex justify-center w-full ">
-    <div className="flex w-full shadow-sm bg-gray-600 rounded-xl px-5 py-3 items-center justify-between text-gray-150 font-manrope">
-        <h1 className="text-white text-4xl px-4"> <b className="text-blue-500">Order</b>Time</h1>
-        <div className="flex items-center">
-            {user && (
-                <>
-                    <Link to="/" className={linkStyle}>
-                        <IoLogoGameControllerB/> Simulator
-                    </Link>
-                    <Link to="/menu" className={linkStyle}>
-                        <BiSolidFoodMenu/> Menu
-                    </Link>
-                    <Link to="/settings" className={linkStyle}>
-                        <FiSettings/> Settings
-                    </Link>
-                </>
-            )}
-        </div>
-    </div>
-    </div>
-    )
+    // The current page's link is amber, the others are light.
+    const linkClass = ({ isActive }) =>
+        `flex items-center min-h-[44px] px-3 font-heading font-bold ${
+            isActive ? "text-amber" : "text-foam hover:text-amber"
+        }`;
+
+    const accountClass = "min-h-[44px] px-1 font-heading font-semibold text-foam underline underline-offset-4 hover:text-amber";
+
+    // The Welcome page has its own full-screen layout, so it has no header.
+    if (pathname === "/welcome") return null;
+
+    return (
+        <header className="bg-espresso text-foam">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 px-6 py-1">
+                <div className="flex flex-wrap items-center gap-x-4">
+                    <span className="font-heading text-xl font-bold py-2">OrderTime</span>
+                    {user && (
+                        <nav aria-label="Main" className="flex">
+                            <NavLink to="/" end className={linkClass}>Play</NavLink>
+                            <NavLink to="/menus" className={linkClass}>Menus</NavLink>
+                        </nav>
+                    )}
+                </div>
+
+                {user && (isAnonymous ? (
+                    <button type="button" onClick={() => setShowUpgrade(true)} className={accountClass}>
+                        Guest: save my progress
+                    </button>
+                ) : (
+                    <button type="button" onClick={handleSignOut} className={accountClass}>
+                        Sign out
+                    </button>
+                ))}
+            </div>
+
+            {showUpgrade && <UpgradeAccountModal onClose={() => setShowUpgrade(false)} />}
+        </header>
+    );
 }
