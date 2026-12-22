@@ -1,0 +1,9 @@
+// Cloudflare deploy settings: serve the built React app from ./build, and send unknown paths to index.html so /menus and /welcome work on refresh.
+{
+  "name": "ordertime",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./build",
+    "not_found_handling": "single-page-application"
+  }
+}

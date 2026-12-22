@@ -41,6 +41,19 @@ test("the save-my-progress link opens the account form", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: "Create account" })).toBeVisible();
 });
 
+test("a guest can sign in to an existing account from the header", async ({ page }) => {
+  await continueAsGuest(page);
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+
+  await expect(page).toHaveURL(/\/welcome$/);
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await page.getByLabel("Email").fill("waiter@example.com");
+  await page.getByLabel("Password").fill("secret123");
+  await page.getByRole("button", { name: "Sign in", exact: true }).last().click();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+});
+
 test("a real user can sign out from the header", async ({ page }) => {
   await page.goto("/welcome");
   await page.getByRole("button", { name: "Sign in", exact: true }).click(); // switch the form from sign-up to sign-in

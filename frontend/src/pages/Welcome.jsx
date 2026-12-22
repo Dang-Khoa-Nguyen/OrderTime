@@ -16,7 +16,12 @@ import { CUSTOMERS } from "../components/game/customers";
 // Shows the pitch with the four customers on the left and the guest button and account form on the right.
 // A visitor who is already signed in is sent straight to the Play page.
 export default function Welcome() {
-  const [signUp, setSignUp] = useState(true);
+  // Opens on the sign-in form when a guest chose "Sign in" in the header, otherwise on create-account.
+  const [signUp, setSignUp] = useState(() => {
+    const wantsSignIn = sessionStorage.getItem("welcomeMode") === "signin";
+    sessionStorage.removeItem("welcomeMode");
+    return !wantsSignIn;
+  });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState(null);

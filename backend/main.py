@@ -16,3 +16,9 @@ app.add_middleware(
 )
 
 app.include_router(router)
+
+# ===== Health check =====
+# Replies at the bare address so you can tell the server is running (the real routes all start with /orders).
+@app.get("/")
+def health():
+    return {"status": "ok"}
