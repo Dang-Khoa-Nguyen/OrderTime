@@ -2,8 +2,9 @@
 // Login client imports
 import { supabase } from "../lib/supabaseClient";
 
-// Base address of the backend, set in frontend/.env.
-const API_URL = process.env.REACT_APP_API_URL;
+// Base address of the backend, set in frontend/.env. A trailing slash is removed, because
+// "https://host//orders" is redirected by the server and the browser then blocks the request.
+const API_URL = (process.env.REACT_APP_API_URL ?? "").replace(/\/+$/, "");
 
 // ===== Auth =====
 // Returns the Authorization header with the logged-in user's access token,
