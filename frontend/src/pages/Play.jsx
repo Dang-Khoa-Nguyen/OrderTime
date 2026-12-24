@@ -57,6 +57,8 @@ export default function Play() {
         walk={game.walk}
         talking={game.talking}
         bubble={game.bubble}
+        bubbleAngry={game.bubbleAngry}
+        shake={game.shake}
         sign={signName}
         className="flex-[1.25_1_min(100%,440px)]"
       >
@@ -91,6 +93,7 @@ export default function Play() {
           <OrderPanel
             customerName={game.customer?.name}
             total={game.total}
+            marks={game.marks}
             triesUsed={game.triesUsed}
             triesLeft={game.triesLeft}
             draft={game.draft}

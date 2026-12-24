@@ -13,3 +13,20 @@
     font-family: Inter, system-ui, sans-serif;
   }
 }
+
+/* Shakes the customer sideways when the player gets an item wrong. --shake is how far (in pixels) it swings. */
+@keyframes customer-shake {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(calc(var(--shake) * -1)); }
+  30% { transform: translateX(var(--shake)); }
+  45% { transform: translateX(calc(var(--shake) * -1)); }
+  60% { transform: translateX(var(--shake)); }
+  75% { transform: translateX(calc(var(--shake) * -0.5)); }
+  90% { transform: translateX(calc(var(--shake) * 0.5)); }
+}
+
+/* Slides the phone menu in from the right edge. */
+@keyframes menu-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}

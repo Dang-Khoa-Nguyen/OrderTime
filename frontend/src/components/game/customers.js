@@ -1,4 +1,14 @@
-// The four pixel customers: their pixel art (16x20 grids of colour letters) and their voice settings.
+// The four pixel customers: their pixel art (16x20 grids of colour letters), their voice settings and their temper.
+
+// ===== Temper and lines =====
+// What a customer says when things go well or badly. `anger` is 0 (calm), 1 (grumpy) or 2 (furious): angrier
+// customers use harsher lines that get worse with every wrong item, speak faster and lower, and make the phone buzz longer.
+const DEFAULT_LINES = {
+  happy: ["Thank you!"],
+  wrong: ["That's not what I want to order."],
+  late: ["You are so late!"],
+  bye: ["Bye!"],
+};
 
 // ===== Pixel art =====
 // The body is shared. 't' is the top, 'c' the collar and 's' skin showing at the neck.
@@ -8,7 +18,13 @@ const BODY = ["...tttcsscttt...", "..tttttccttttt..", ...Array(5).fill(".ttttttt
 // h hair, s skin, n nose and shade, e eyes, g glasses, m mouth, t top, c collar.
 export const CUSTOMERS = [
   {
-    id: "arthur", name: "Arthur", role: "Old man", sex: "m", pitch: 0.6, rate: 0.9,
+    id: "arthur", name: "Arthur", role: "Old man", sex: "m", pitch: 0.6, rate: 0.9, anger: 2,
+    lines: {
+      happy: ["Hmph. Thank you!"],
+      wrong: ["THAT'S NOT WHAT I ORDERED!", "ARE YOU DEAF?! THAT'S WRONG!", "WORST SERVICE I'VE EVER HAD!"],
+      late: ["YOU ARE SO LATE! I'M NOT WAITING AROUND!"],
+      bye: ["Hmph. Bye!"],
+    },
     colors: { h: "#C9C4BE", s: "#E8B490", n: "#CF9470", e: "#241510", m: "#8E3B32", t: "#3F6B57", c: "#F3ECE6" },
     head: [
       "................", "................", ".....hhhhhh.....", "....hhhhhhhh....", "...hhsssssshh...",
@@ -61,6 +77,24 @@ export function buildLayers(customer, mouthOpen = false) {
   });
   return Object.keys(paths).map((letter) => ({ d: paths[letter], fill: customer.colors[letter] }));
 }
+
+// ===== Reactions =====
+// Returns what the customer says for `kind` ("happy", "wrong", "late" or "bye"). `count` is how many times it
+// has already happened this round, so a customer with several wrong lines gets angrier each time.
+export function getLine(customer, kind, count = 0) {
+  const lines = customer?.lines?.[kind] || DEFAULT_LINES[kind];
+  return lines[Math.min(count, lines.length - 1)];
+}
+
+// Returns how angry the customer is, from 0 (calm) to 2 (furious).
+export const getAnger = (customer) => customer?.anger || 0;
+
+// Returns the voice settings for a reaction: angry customers speak faster and lower.
+export const reactionVoice = (customer) => ({
+  pitch: customer.pitch - getAnger(customer) * 0.05,
+  rate: customer.rate + getAnger(customer) * 0.15,
+  sex: customer.sex,
+});
 
 // ===== Choosing a customer =====
 // Picks a customer at random, never the one with the id in `previousId`, so nobody comes twice in a row.

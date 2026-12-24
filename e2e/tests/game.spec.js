@@ -31,7 +31,8 @@ test("serving every item correctly gets thanks and a full result", async ({ page
 test("serving the wrong dish gets a complaint", async ({ page }) => {
   await startOrder(page);
   await serve(page, "1x pizza");
-  await expect(page.getByText("That's not what I want to order.")).toBeVisible();
+  // Every customer complains in their own words (an angry one shouts), but all say "not what I".
+  await expect(page.getByText(/not what I/i)).toBeVisible();
 });
 
 test("level 2: too slow and the customer leaves", async ({ page }) => {

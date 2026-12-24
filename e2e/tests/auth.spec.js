@@ -1,4 +1,4 @@
-// Browser tests for login redirects and the account link in the header.
+// Browser tests for login redirects and the account area in the header.
 
 // Test framework imports
 const { test, expect } = require("@playwright/test");
@@ -27,16 +27,18 @@ test("old addresses still work", async ({ page }) => {
   await expect(page).toHaveURL(/\/$/);
 });
 
-test("a guest sees a save-my-progress link, not Sign out", async ({ page }) => {
+test("a guest sees the Guest label with Log in and Sign up, not Sign out", async ({ page }) => {
   await continueAsGuest(page);
 
-  await expect(page.getByRole("button", { name: "Guest: save my progress" })).toBeVisible();
+  await expect(page.getByRole("banner").getByText("Guest", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
 });
 
-test("the save-my-progress link opens the account form", async ({ page }) => {
+test("Sign up opens the account form", async ({ page }) => {
   await continueAsGuest(page);
-  await page.getByRole("button", { name: "Guest: save my progress" }).click();
+  await page.getByRole("button", { name: "Sign up" }).click();
 
   await expect(page.getByRole("dialog", { name: "Create account" })).toBeVisible();
 });
@@ -44,7 +46,7 @@ test("the save-my-progress link opens the account form", async ({ page }) => {
 test("a guest can sign in to an existing account from the header", async ({ page }) => {
   await continueAsGuest(page);
   page.once("dialog", (d) => d.accept());
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Log in" }).click();
 
   await expect(page).toHaveURL(/\/welcome$/);
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
@@ -60,8 +62,34 @@ test("a real user can sign out from the header", async ({ page }) => {
   await page.getByLabel("Email").fill("waiter@example.com");
   await page.getByLabel("Password").fill("secret123");
   await page.getByRole("button", { name: "Sign in", exact: true }).last().click();
-  await expect(page.getByRole("button", { name: "Guest: save my progress" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Sign up" })).toHaveCount(0);
+  await expect(page.getByTestId("account-name")).toHaveText("waiter");
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/welcome$/);
+});
+
+// ===== Tests: phone menu =====
+test("on a phone, Play, Menus and the account buttons are in a menu that opens on the right", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await continueAsGuest(page);
+  await expect(page.getByRole("link", { name: "Menus" })).toBeHidden();
+
+  await page.getByRole("button", { name: "Open menu" }).click();
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  await expect(menu).toBeVisible();
+  // Once it has slid in, it sits against the right edge and covers about half the screen.
+  await expect.poll(async () => { const b = await menu.boundingBox(); return Math.round(b.x + b.width); }).toBe(390);
+  const box = await menu.boundingBox();
+  expect(box.width).toBeGreaterThanOrEqual(195);
+  expect(box.width).toBeLessThan(300);
+  await expect(menu.getByRole("button", { name: "Sign up" })).toBeVisible();
+
+  await menu.getByRole("link", { name: "Menus" }).click();
+  await expect(page).toHaveURL(/\/menus$/);
+  await expect(menu).toHaveCount(0); // closes after choosing a page
+
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Menu" })).toHaveCount(0);
 });

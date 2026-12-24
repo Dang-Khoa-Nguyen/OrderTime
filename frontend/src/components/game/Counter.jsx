@@ -12,10 +12,12 @@ const CUSTOMER_WIDTH = "min(46%, 300px)";
 // ===== Components =====
 // walk is "away" (not arrived yet), "here" (at the counter) or "gone" (left).
 // Children are drawn on top of the scene, for example the timer or the page heading.
-// With reduced motion on, the customer appears and leaves without walking.
-export default function Counter({ customer, walk = "away", talking = false, bubble = "", sign = "", className = "", children }) {
+// With reduced motion on, the customer appears and leaves without walking and does not shake.
+// `shake` is {id, strength}: a new id shakes the customer once, and a bigger strength shakes harder.
+export default function Counter({ customer, walk = "away", talking = false, bubble = "", bubbleAngry = false, shake = null, sign = "", className = "", children }) {
   const reducedMotion = usePrefersReducedMotion();
   const walking = !reducedMotion && walk !== "away";
+  const shaking = !reducedMotion && shake?.id > 0;
 
   return (
     <section
@@ -38,11 +40,18 @@ export default function Counter({ customer, walk = "away", talking = false, bubb
             transition: walking ? "transform 850ms steps(9)" : "none",
           }}
         >
-          <Customer customer={customer} talking={talking} />
+          {/* Changing the key restarts the shake each time the player gets an item wrong. */}
+          <div
+            key={shake?.id || 0}
+            data-testid="customer-shake"
+            style={shaking ? { "--shake": `${shake.strength * 4}px`, animation: `customer-shake ${300 + shake.strength * 100}ms linear` } : undefined}
+          >
+            <Customer customer={customer} talking={talking} />
+          </div>
         </div>
       )}
 
-      <SpeechBubble text={bubble} />
+      <SpeechBubble text={bubble} angry={bubbleAngry} />
 
       {children}
 

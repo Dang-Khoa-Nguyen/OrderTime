@@ -92,3 +92,16 @@ test("the customer walks in over time, but just appears with reduced motion", ()
   rerender(<Counter customer={rose} walk="gone" sign="x" />);
   expect(screen.getByTestId("customer-position").style.transition).toBe("none");
 });
+
+// ===== Tests: shaking =====
+test("the customer shakes when told to, and not with reduced motion", () => {
+  setReducedMotion(false);
+  const { rerender } = render(<Counter customer={rose} walk="here" shake={{ id: 0, strength: 0 }} />);
+  expect(screen.getByTestId("customer-shake").style.animation).toBe("");
+
+  rerender(<Counter customer={rose} walk="here" shake={{ id: 1, strength: 3 }} />);
+  expect(screen.getByTestId("customer-shake").style.animation).toContain("customer-shake");
+
+  setReducedMotion(true);
+  expect(screen.getByTestId("customer-shake").style.animation).toBe("");
+});
