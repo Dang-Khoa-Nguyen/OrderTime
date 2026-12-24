@@ -5,6 +5,9 @@ import { createContext, useContext, useEffect, useState } from "react";
 // Login client imports
 import { supabase } from "../lib/supabaseClient";
 
+// Cache imports
+import { clearMenuCache } from "../utils/menuCache";
+
 const AuthContext = createContext(null);
 
 // ===== Provider =====
@@ -21,7 +24,9 @@ export function AuthProvider({ children }) {
     });
 
     // ...and keep it in sync on login / logout / token refresh.
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    // A different user can see different menus, so the menu cache is emptied when someone signs in or out.
+    const { data: listener } = supabase.auth.onAuthStateChange((event, newSession) => {
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT") clearMenuCache();
       setSession(newSession);
     });
 

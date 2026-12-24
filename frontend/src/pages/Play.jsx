@@ -9,7 +9,7 @@ import { useSearchParams } from "react-router-dom";
 // Hook and API imports
 import useGame from "../hooks/useGame";
 import useRestaurant from "../hooks/useRestaurant";
-import { fetchRestaurantMenu } from "../api/Restaurant";
+import { loadMenu } from "../utils/menuCache";
 
 // Component imports
 import Counter from "../components/game/Counter";
@@ -33,14 +33,14 @@ export default function Play() {
     if (id) setRestaurantId(id);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Loads the dish names of the chosen menu so the setup panel can list them.
+  // Loads the dish names of the chosen menu (from the menu cache when possible) so the setup panel can list them.
   useEffect(() => {
     if (!game.restaurantId) {
       setMenuItems([]);
       return;
     }
     let cancelled = false;
-    fetchRestaurantMenu(game.restaurantId)
+    loadMenu(game.restaurantId)
       .then((items) => !cancelled && setMenuItems((items ?? []).map((i) => i.name)))
       .catch(() => !cancelled && setMenuItems([]));
     return () => {

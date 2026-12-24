@@ -134,3 +134,27 @@ test("slow saves show a loading state for restaurants and items", async ({ page 
   await expect(page.getByRole("rowheader", { name: "Slow soup" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Add item" })).toBeEnabled();
 });
+
+// ===== Tests: menu cache =====
+test("a menu already opened is not fetched again when you come back to it", async ({ page }) => {
+  const fetched = [];
+  page.on("request", (r) => {
+    const m = r.url().match(/\/orders\/get_items\/(\d+)/);
+    if (m) fetched.push(m[1]);
+  });
+  await continueAsGuest(page);
+  await page.getByRole("link", { name: "Menus" }).click();
+  await page.getByRole("button", { name: "Test Cafe" }).click();
+  await expect(page.getByRole("rowheader", { name: "chicken karaage" })).toBeVisible();
+
+  await createRestaurant(page, "Cache Corner");
+  await page.getByRole("button", { name: "Test Cafe" }).click();
+  await expect(page.getByRole("rowheader", { name: "chicken karaage" })).toBeVisible();
+  await page.getByRole("link", { name: "Play", exact: true }).click();
+  await page.getByRole("link", { name: "Menus" }).click();
+  await page.getByRole("button", { name: "Test Cafe" }).click();
+  await expect(page.getByRole("rowheader", { name: "chicken karaage" })).toBeVisible();
+
+  const testCafeLoads = fetched.filter((id) => id === "1").length;
+  expect(testCafeLoads).toBe(1);
+});

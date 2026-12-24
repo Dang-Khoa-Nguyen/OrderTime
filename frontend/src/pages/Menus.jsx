@@ -8,9 +8,10 @@ import { Link } from "react-router-dom";
 
 // API, hook and login imports
 import {
-  fetchRestaurantMenu, fetchAddItem, fetchEditItem, fetchDeleteItem,
+  fetchAddItem, fetchEditItem, fetchDeleteItem,
   fetchDeleteRestaurant, fetchUploadMenu, fetchAiUsage,
 } from "../api/Restaurant";
+import { loadMenu, getCachedMenu, forgetMenu } from "../utils/menuCache";
 import useRestaurant from "../hooks/useRestaurant";
 import { useAuth } from "../context/AuthContext";
 
@@ -43,6 +44,7 @@ export default function Menus() {
   const [itemError, setItemError] = useState(null);
   const [uploadError, setUploadError] = useState(null);
   const fileInput = useRef(null);
+  const shownId = useRef(0); // the restaurant whose items should be on screen, so a slow older load cannot replace them
   const uploadButton = useRef(null);
 
   const mine = restaurants.filter((r) => r.user_id && r.user_id === user?.id);
@@ -51,15 +53,17 @@ export default function Menus() {
   const canEdit = !!current && current.user_id === user?.id;
 
   // ===== Data loading =====
-  // Loads the items of the selected restaurant.
-  const loadItems = async (id = selectedId) => {
+  // Loads the items of the selected restaurant: from the menu cache if it is there, otherwise from the database.
+  // With `fresh` it always asks the database and updates the cache (used after the menu was changed).
+  const loadItems = async (id = selectedId, { fresh = false } = {}) => {
     if (!id) return setItems([]);
     try {
-      setItems((await fetchRestaurantMenu(id)) ?? []);
+      const loaded = await loadMenu(id, { fresh });
+      if (shownId.current === id) setItems(loaded);
     } catch (e) {
-      setItems([]);
+      if (shownId.current === id) setItems([]);
     } finally {
-      setItemsLoading(false);
+      if (shownId.current === id) setItemsLoading(false);
     }
   };
 
@@ -74,9 +78,12 @@ export default function Menus() {
     setEditing(null);
     setItemError(null);
     setUploadError(null);
-    setItems([]);
-    setItemsLoading(!!selectedId);   // shows "Loading items…" until the new menu arrives
-    loadItems(selectedId);
+    shownId.current = selectedId;
+    // A cached menu shows straight away; otherwise "Loading items…" shows until it arrives from the database.
+    const cached = selectedId ? getCachedMenu(selectedId) : null;
+    setItems(cached ?? []);
+    setItemsLoading(!!selectedId && !cached);
+    if (!cached) loadItems(selectedId);
   }, [selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Asks how many AI uploads a signed-up user has left.
@@ -115,6 +122,7 @@ export default function Menus() {
     try {
       const data = await fetchDeleteRestaurant(current.id);
       if (!data.success) throw new Error("This restaurant can't be deleted.");
+      forgetMenu(current.id);
       setSelectedId(0);
       await reload();
     } catch (e) {
@@ -148,7 +156,7 @@ export default function Menus() {
       const data = editing ? await fetchEditItem(formData) : await fetchAddItem(formData);
       if (!data.success) throw new Error("The item could not be saved.");
       setEditing(null);
-      await loadItems();
+      await loadItems(selectedId, { fresh: true });
       return true;
     } catch (e) {
       setItemError(e.message);
@@ -166,7 +174,7 @@ export default function Menus() {
     try {
       await fetchDeleteItem(item.id);
       if (editing?.id === item.id) setEditing(null);
-      await loadItems();
+      await loadItems(selectedId, { fresh: true });
     } catch (e) {
       setItemError(e.message);
     } finally {
@@ -197,7 +205,7 @@ export default function Menus() {
       formData.append("name", current.name);
       formData.append("file", file);
       await fetchUploadMenu(formData, selectedId);
-      await loadItems();
+      await loadItems(selectedId, { fresh: true });
     } catch (e) {
       setUploadError(e.message || "Could not read the menu photo.");
     } finally {
